@@ -16,6 +16,8 @@ import SiteSearch from '../features/site-search/SiteSearch.astro';
 import Aftercare from '../features/aftercare/Aftercare.astro';
 import { strings as aftercare } from '../features/aftercare/strings';
 import { strings as tooth } from '../features/tooth-map/strings';
+import FamilyPicker from '../features/family-profiles/FamilyPicker.astro';
+import { strings as family } from '../features/family-profiles/strings';
 import { strings as search } from '../features/site-search/strings';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
@@ -513,6 +515,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
             <!-- Step 4: details -->
             <fieldset class="ds-step" data-step="4" hidden>
               <legend><h2 class="ds-step__title" tabindex="-1">{c.book.s4}</h2></legend>
+              <FamilyPicker lang={lang} />
               <div class="ds-fields">
                 <div class="ds-field">
                   <label for="ds-name">{c.book.name}</label>
@@ -660,6 +663,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
             <li><a class="ds-footer__a" href="#/my">{journal[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/aftercare">{aftercare[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/my">{tooth[lang].footer}</a></li>
+            <li><a class="ds-footer__a" href="#/my" data-family-link>{family[lang].footer}</a></li>
             <li><button class="ds-linkbtn ds-linkbtn--light" type="button" data-search-open>{search[lang].footer}</button></li>
           </ul>
         </div>

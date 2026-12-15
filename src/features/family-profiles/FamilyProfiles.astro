@@ -1,0 +1,200 @@
+---
+// Family on the My page: save the people a visit can be booked for, once.
+import { strings } from './strings';
+import { RELATIONS, KINDS } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({
+  key: 'dar-smile:family', count: s.count, removed: s.removed, added: s.added, removeFor: s.removeFor, remove: s.remove,
+  rel: s.rel, kind: s.kind, empty: s.empty, errShort: s.errShort, errDup: s.errDup, errFull: s.errFull, saveFail: s.saveFail,
+});
+---
+<section class="ds-wrap ds-fam" id="ds-family" aria-labelledby="ds-fam-h" data-family={data}>
+  <header class="ds-fam__head">
+    <p class="ds-kicker">{s.kicker}</p>
+    <h2 class="ds-h2" id="ds-fam-h" tabindex="-1">{s.title}</h2>
+    <p class="ds-lead">{s.lead}</p>
+  </header>
+
+  <div class="ds-fam__body">
+    <div class="ds-fam__list-wrap">
+      <p class="ds-fam__count" data-fam-count></p>
+      <ul class="ds-fam__list" data-fam-list></ul>
+      <p class="ds-fam__empty" data-fam-empty hidden>{s.empty}</p>
+    </div>
+
+    <form class="ds-fam__form" data-fam-form novalidate>
+      <div class="ds-field">
+        <label for="ds-fam-name">{s.nameLbl}</label>
+        <input class="ds-input" id="ds-fam-name" name="name" type="text" autocomplete="off" maxlength="60" placeholder={s.namePh} aria-describedby="ds-fam-err" data-fam-name />
+        <p class="ds-err" id="ds-fam-err" data-fam-err role="alert" hidden></p>
+      </div>
+      <div class="ds-field">
+        <label for="ds-fam-rel">{s.relLbl}</label>
+        <select class="ds-fam__select" id="ds-fam-rel" name="relation" data-fam-rel>
+          {RELATIONS.map((r) => <option value={r}>{s.rel[r]}</option>)}
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ds-fam-kind">{s.kindLbl}</label>
+        <select class="ds-fam__select" id="ds-fam-kind" name="kind" data-fam-kind>
+          {KINDS.map((k) => <option value={k}>{s.kind[k]}</option>)}
+        </select>
+      </div>
+      <button class="ds-btn" type="submit" data-fam-add>{s.add}</button>
+    </form>
+  </div>
+
+  <p class="ds-fam__msg" data-fam-msg role="status" aria-live="polite"></p>
+</section>
+
+<script>
+  import { addPerson, cleanName, removePerson, type Person } from './logic';
+  import { loadPeople, savePeople } from './store';
+
+  const root = document.querySelector<HTMLElement>('[data-family]');
+  if (root) {
+    const d = JSON.parse(root.dataset.family!) as {
+      count: string; remove: string; removed: string; added: string; removeFor: string; rel: Record<string, string>;
+      kind: Record<string, string>; empty: string; errShort: string; errDup: string; errFull: string; saveFail: string;
+    };
+    const q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const list = q('[data-fam-list]');
+    const emptyEl = q('[data-fam-empty]');
+    const countEl = q('[data-fam-count]');
+    const form = q<HTMLFormElement>('[data-fam-form]');
+    const nameIn = q<HTMLInputElement>('[data-fam-name]');
+    const relIn = q<HTMLSelectElement>('[data-fam-rel]');
+    const kindIn = q<HTMLSelectElement>('[data-fam-kind]');
+    const err = q('[data-fam-err]');
+    const msg = q('[data-fam-msg]');
+
+    let people: Person[] = loadPeople();
+
+    const persist = (next: Person[]) => {
+      const ok = savePeople(next);
+      if (ok) people = next;
+      return ok;
+    };
+    const showErr = (text: string) => {
+      err.textContent = text;
+      err.hidden = !text;
+      nameIn.setAttribute('aria-invalid', text ? 'true' : 'false');
+      nameIn.closest('.ds-field')?.classList.toggle('is-invalid', !!text);
+    };
+
+    const render = () => {
+      list.replaceChildren(
+        ...people.map((p) => {
+          const li = document.createElement('li');
+          li.className = 'ds-fam__item';
+          const who = document.createElement('div');
+          who.className = 'ds-fam__who';
+          const name = document.createElement('strong');
+          name.textContent = p.name;
+          const meta = document.createElement('span');
+          meta.textContent = `${d.rel[p.relation] ?? p.relation} · ${d.kind[p.kind] ?? p.kind}`;
+          who.append(name, meta);
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'ds-btn ds-btn--ghost ds-fam__rm';
+          rm.dataset.id = p.id;
+          rm.textContent = d.remove;
+          rm.setAttribute('aria-label', d.removeFor.replace('{name}', p.name));
+          li.append(who, rm);
+          return li;
+        })
+      );
+      emptyEl.hidden = people.length > 0;
+      countEl.textContent = d.count.replace('{n}', String(people.length));
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      const res = addPerson(people, { name: nameIn.value, relation: relIn.value, kind: kindIn.value }, crypto.randomUUID());
+      if (!res.ok) {
+        showErr(res.error === 'short' ? d.errShort : res.error === 'duplicate' ? d.errDup : d.errFull);
+        nameIn.focus();
+        return;
+      }
+      if (!persist(res.people)) {
+        msg.textContent = d.saveFail;
+        return;
+      }
+      const added = res.people[res.people.length - 1];
+      showErr('');
+      nameIn.value = '';
+      relIn.value = 'other';
+      kindIn.value = 'new';
+      render();
+      msg.textContent = d.added.replace('{name}', cleanName(added.name));
+      nameIn.focus();
+    });
+
+    nameIn.addEventListener('input', () => {
+      if (err.textContent) showErr('');
+    });
+
+    list.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-id]');
+      if (!btn) return;
+      const gone = people.find((p) => p.id === btn.dataset.id);
+      if (!gone) return;
+      if (!persist(removePerson(people, gone.id))) {
+        msg.textContent = d.saveFail;
+        return;
+      }
+      render();
+      msg.textContent = d.removed.replace('{name}', gone.name);
+      nameIn.focus();
+    });
+
+    // The footer link opens the My page and scrolls to this section, not just to the top.
+    document.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('[data-family-link]')) return;
+      window.setTimeout(() => root.scrollIntoView({ block: 'start' }), 80);
+    });
+
+    // The footer and the booking page can change the list while this page is open.
+    window.addEventListener('hashchange', () => {
+      people = loadPeople();
+      render();
+    });
+    render();
+  }
+</script>
+
+<style is:global>
+  .ds-fam { display: grid; gap: 28px; padding-block: 56px 0; scroll-margin-top: 96px; }
+  .ds-fam__head { display: grid; gap: 10px; }
+  .ds-fam__head .ds-lead { margin: 0; }
+  .ds-fam__body { display: grid; gap: 24px; }
+  .ds-fam__list-wrap, .ds-fam__form {
+    display: grid; gap: 14px; padding: clamp(22px, 3vw, 30px); border-radius: 22px;
+    background: var(--ds-white); border: 1px solid var(--ds-line); min-width: 0; align-content: start;
+  }
+  .ds-fam__count { margin: 0; font-size: 14px; font-weight: 700; color: var(--ds-ink-2); }
+  .ds-fam__count:empty { display: none; }
+  .ds-fam__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .ds-fam__item {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: 16px; background: var(--ds-paper); border: 1px solid var(--ds-line);
+  }
+  .ds-fam__who { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .ds-fam__who span { font-size: 14px; color: var(--ds-ink-2); }
+  .ds-fam__rm { min-height: 44px; }
+  .ds-fam__empty { margin: 0; color: var(--ds-ink-2); }
+  .ds-fam__select {
+    width: 100%; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--ds-line-2);
+    background: var(--ds-paper); color: var(--ds-ink); font: inherit;
+  }
+  .ds-fam__form .ds-btn { justify-self: start; }
+  .ds-fam__msg { margin: 0; font-size: 15px; color: var(--ds-ink-2); }
+  .ds-fam__msg:empty { display: none; }
+  .ds-fam [hidden] { display: none !important; }
+  @media (min-width: 900px) {
+    .ds-fam__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import { content } from './content';
+import PaymentPlan from '../features/payment-plan/PaymentPlan.astro';
 
 interface Props {
   lang: 'en' | 'ar';
@@ -70,6 +71,8 @@ const fmt = (n: number) => n.toLocaleString('en-US');
           </table>
         </div>
       </section>
+
+      <PaymentPlan lang={lang} />
     </div>
 
     <aside class="ds-cost__sum" aria-labelledby="ds-cost-sum">
@@ -157,12 +160,17 @@ const fmt = (n: number) => n.toLocaleString('en-US');
       tableEl.hidden = picks.length === 0;
       capEl.hidden = true;
       bookEl.hidden = picks.length === 0;
+      // The payment planner reads this estimate, so it is published on the view and announced.
+      view.dataset.estimate = '';
       if (!picks.length) {
         rowsEl.replaceChildren();
+        view.dispatchEvent(new Event('estimate-change'));
         return;
       }
 
       const res = estimate(picks, INSURERS[insId]);
+      view.dataset.estimate = JSON.stringify({ low: res.pay[0], high: res.pay[1] });
+      view.dispatchEvent(new Event('estimate-change'));
       out('total').textContent = `${jod} ${range(res.total)}`;
       out('covered').textContent = `${jod} ${fmt(res.covered)}`;
       out('pay').textContent = `${jod} ${range(res.pay)}`;

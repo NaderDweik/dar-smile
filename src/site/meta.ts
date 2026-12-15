@@ -30,6 +30,7 @@ export const meta: DemoMeta = {
       'Cost estimator with insurance cover and visit count',
       'Three-question guide that suggests the right first visit',
       'Dentist comparison with each next free visit',
+      'Brushing and flossing journal with streaks and a brush-change reminder',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -43,6 +44,7 @@ export const meta: DemoMeta = {
       'حاسبة تكلفة مع تغطية التأمين وعدد الزيارات',
       'دليل من ثلاثة أسئلة يقترح الزيارة الأولى المناسبة',
       'مقارنة بين الأطباء مع أقرب موعد متاح لكل منهم',
+      'يوميات للتفريش والخيط مع سلسلة متواصلة وتذكير بتغيير الفرشاة',
     ],
   },
   views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide'],

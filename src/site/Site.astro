@@ -12,6 +12,8 @@ import TreatmentGuide from '../features/treatment-guide/TreatmentGuide.astro';
 import Compare from '../features/compare-dentists/Compare.astro';
 import Appearance from '../features/dark-mode/Appearance.astro';
 import { strings as journal } from '../features/smile-journal/strings';
+import SiteSearch from '../features/site-search/SiteSearch.astro';
+import { strings as search } from '../features/site-search/strings';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
 import Photo from '../Photo.astro';
@@ -316,6 +318,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
         <h1 class="ds-h1" tabindex="-1">{c.treatmentsPage.title}</h1>
         <p class="ds-lead">{c.treatmentsPage.lead}</p>
         <p><a class="ds-link" href="#/guide">{guide[lang].link}<Fragment set:html={ARROW} /></a></p>
+        <p><button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" data-search-open>{search[lang].open}</button></p>
       </header>
 
       <section class="ds-wrap ds-tpage" aria-label={c.treatmentsPage.kicker}>
@@ -636,6 +639,8 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   </main>
 
   <!-- ============ Footer ============ -->
+  <SiteSearch lang={lang} />
+
   <footer class="ds-footer">
     <div class="ds-wrap">
       <div class="ds-footer__top">
@@ -649,6 +654,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
           <ul class="ds-footer__list">
             <li><a class="ds-footer__a" href="#/doctors">{compare[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/my">{journal[lang].footer}</a></li>
+            <li><button class="ds-linkbtn ds-linkbtn--light" type="button" data-search-open>{search[lang].footer}</button></li>
           </ul>
         </div>
         <div>
@@ -3702,6 +3708,9 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   }
   .ds-footer__list li {
     padding-block: 2px;
+  }
+  .ds-footer__list .ds-linkbtn {
+    padding: 0;
   }
   .ds-footer__muted + .ds-footer__list {
     margin-top: 14px;

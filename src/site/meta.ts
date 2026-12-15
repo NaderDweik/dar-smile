@@ -31,6 +31,7 @@ export const meta: DemoMeta = {
       'Three-question guide that suggests the right first visit',
       'Dentist comparison with each next free visit',
       'Brushing and flossing journal with streaks and a brush-change reminder',
+      'Search across treatments, dentists, questions and pages (Ctrl K)',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -45,6 +46,7 @@ export const meta: DemoMeta = {
       'دليل من ثلاثة أسئلة يقترح الزيارة الأولى المناسبة',
       'مقارنة بين الأطباء مع أقرب موعد متاح لكل منهم',
       'يوميات للتفريش والخيط مع سلسلة متواصلة وتذكير بتغيير الفرشاة',
+      'بحث في العلاجات والأطباء والأسئلة والصفحات (Ctrl K)',
     ],
   },
   views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide'],

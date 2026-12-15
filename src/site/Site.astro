@@ -10,6 +10,7 @@ import Account from './Account.astro';
 import Costs from './Costs.astro';
 import TreatmentGuide from '../features/treatment-guide/TreatmentGuide.astro';
 import Compare from '../features/compare-dentists/Compare.astro';
+import Appearance from '../features/dark-mode/Appearance.astro';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
 import Photo from '../Photo.astro';
@@ -672,6 +673,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
       </div>
       <div class="ds-footer__bottom">
         <p>{c.footer.rights} · {c.footer.fictional}</p>
+        <Appearance lang={lang} />
         <button class="ds-linkbtn ds-linkbtn--light" type="button" data-top>{c.footer.top}</button>
       </div>
     </div>
@@ -1426,6 +1428,11 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     --ds-error: #b23d24;
     --ds-line: rgba(11, 43, 41, 0.1);
     --ds-line-2: rgba(11, 43, 41, 0.18);
+    --ds-line-3: rgba(11, 43, 41, 0.35);
+    --ds-fill: #0f766e;
+    --ds-strong: #0b2b29;
+    --ds-footer: #0b2b29;
+    --ds-glass: rgba(244, 247, 242, 0.97);
     --ds-display: 'Fraunces', Georgia, 'Times New Roman', serif;
     --ds-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1574,7 +1581,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     padding: 0 24px;
     border: 1.5px solid transparent;
     border-radius: 999px;
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     color: #fff;
     font-size: 0.98rem;
     font-weight: 700;
@@ -1672,7 +1679,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     color: var(--ds-teal);
   }
   .ds-linkbtn--light {
-    color: var(--ds-mint);
+    color: #d6eee5; /* the footer stays dark in both themes */
   }
   .ds-round {
     display: grid;
@@ -1695,7 +1702,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(244, 247, 242, 0.97);
+    background: var(--ds-glass);
     border-bottom: 1px solid transparent;
     transition: border-color 0.3s, box-shadow 0.3s;
   }
@@ -1956,7 +1963,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     bottom: 0;
     overflow: hidden;
     border-radius: 50% 50% 0 0 / 42% 42% 0 0;
-    background: #d6eee5;
+    background: var(--ds-mint);
   }
   .ds-chair-photo {
     aspect-ratio: 6 / 5;
@@ -2004,7 +2011,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.5);
     animation: ds-ping 2.2s ease-out infinite;
   }
@@ -2184,7 +2191,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     transition: background-color 0.3s, color 0.3s;
   }
   .ds-catrow:hover .ds-catrow__icon {
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     color: var(--ds-white);
   }
   .ds-catrow__body {
@@ -2357,7 +2364,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     position: absolute;
     inset: 9% 9% auto;
     aspect-ratio: 1;
-    border: 1.5px dashed rgba(11, 43, 41, 0.16);
+    border: 1.5px dashed var(--ds-line-2);
     border-radius: 50%;
   }
   .ds-portrait {
@@ -2626,7 +2633,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   }
   .ds-chip[aria-pressed='true'] {
     border-color: var(--ds-ink);
-    background: var(--ds-ink);
+    background: var(--ds-strong);
     color: var(--ds-paper);
   }
   .ds-chip__n {
@@ -2966,7 +2973,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.5s var(--ds-ease);
@@ -3008,11 +3015,11 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     color: var(--ds-ink);
   }
   .ds-progress__item.is-done .ds-progress__n {
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     color: #fff;
   }
   .ds-progress__item.is-current .ds-progress__n {
-    background: var(--ds-ink);
+    background: var(--ds-strong);
     color: #fff;
   }
   .ds-progress__btn:not(:disabled):hover .ds-progress__l {
@@ -3138,7 +3145,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   }
   .ds-opt:has(input:checked) .ds-opt__check {
     border-color: var(--ds-teal);
-    background: var(--ds-teal);
+    background: var(--ds-fill);
   }
   .ds-opt:has(input:checked) .ds-opt__check::after {
     opacity: 1;
@@ -3231,14 +3238,14 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   }
   .ds-day:has(input:checked) {
     border-color: var(--ds-ink);
-    background: var(--ds-ink);
+    background: var(--ds-strong);
     color: var(--ds-paper);
   }
   .ds-day:has(input:checked) .ds-day__m {
     color: rgba(244, 247, 242, 0.7);
   }
   .ds-day:has(input:checked) .ds-day__s {
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     color: #fff;
   }
   .ds-day.is-closed,
@@ -3284,7 +3291,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   }
   .ds-slot:has(input:checked) {
     border-color: var(--ds-teal);
-    background: var(--ds-teal);
+    background: var(--ds-fill);
     color: #fff;
   }
   .ds-slots__empty {
@@ -3343,7 +3350,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     text-align: right;
   }
   .ds-input:hover {
-    border-color: rgba(11, 43, 41, 0.35);
+    border-color: var(--ds-line-3);
   }
   .ds-input:focus {
     outline: none;
@@ -3639,7 +3646,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   .ds-footer {
     padding-block: clamp(64px, 8vw, 96px) 96px;
     margin-top: clamp(48px, 7vw, 96px);
-    background: var(--ds-ink);
+    background: var(--ds-footer);
     color: #dcebe6;
   }
   .ds-footer__top {

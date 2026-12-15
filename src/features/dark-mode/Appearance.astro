@@ -1,0 +1,69 @@
+---
+// Footer control: device, day or evening theme. The choice is remembered on this device.
+import { strings } from './strings';
+import { darkCss } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const opts: [string, string][] = [['system', s.device], ['light', s.day], ['dark', s.evening]];
+---
+<div class="ds-appear" data-appear>
+  <p class="ds-appear__label" id="ds-appear-l">{s.label}</p>
+  <div class="ds-appear__opts" role="radiogroup" aria-labelledby="ds-appear-l">
+    {opts.map(([v, label]) => (
+      <label class="ds-appear__opt">
+        <input class="ds-vh" type="radio" name="theme" value={v} />
+        <span>{label}</span>
+      </label>
+    ))}
+  </div>
+</div>
+<Fragment set:html={`<style>${darkCss()}</style>`} />
+
+<script>
+  import { KEY, parsePref, resolve, type Pref } from './logic';
+  const root = document.documentElement;
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const box = document.querySelector<HTMLElement>('[data-appear]');
+  if (box) {
+    const radios = [...box.querySelectorAll<HTMLInputElement>('input[name="theme"]')];
+    let pref: Pref = 'system';
+    try {
+      pref = parsePref(window.localStorage.getItem(KEY));
+    } catch {
+      pref = 'system';
+    }
+    const apply = () => {
+      root.dataset.theme = resolve(pref, mq.matches);
+      radios.forEach((r) => (r.checked = r.value === pref));
+    };
+    radios.forEach((r) =>
+      r.addEventListener('change', () => {
+        pref = parsePref(r.value);
+        try {
+          if (pref === 'system') window.localStorage.removeItem(KEY);
+          else window.localStorage.setItem(KEY, pref);
+        } catch {
+          // storage blocked: the choice still applies for this visit
+        }
+        apply();
+      })
+    );
+    mq.addEventListener('change', () => {
+      if (pref === 'system') apply();
+    });
+    apply();
+  }
+</script>
+
+<style is:global>
+  .ds-appear { display: grid; gap: 10px; justify-items: start; }
+  .ds-appear__label { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #dcebe6; }
+  .ds-appear__opts { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: 999px; border: 1px solid rgba(220, 235, 230, 0.22); }
+  .ds-appear__opt { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 14px; border-radius: 999px; cursor: pointer; color: #dcebe6; font-size: 14px; font-weight: 600; }
+  .ds-appear__opt:has(input:checked) { background: #dcebe6; color: #0b2b29; }
+  .ds-appear__opt:has(input:focus-visible) { outline: 2px solid #5ec9b9; outline-offset: 2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ds-appear__opt { transition: background-color 0.2s, color 0.2s; }
+  }
+</style>

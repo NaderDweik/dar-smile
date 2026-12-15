@@ -26,6 +26,16 @@ const icon = `data:image/svg+xml,${encodeURIComponent(mark)}`;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href={meta.fontsUrl} />
+    <script is:inline>
+      // Sets the evening theme before first paint. Mirrors parsePref and resolve in src/features/dark-mode/logic.ts.
+      (function () {
+        try {
+          var p = localStorage.getItem('dar-smile:theme');
+          var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <slot />

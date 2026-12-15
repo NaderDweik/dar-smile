@@ -2,6 +2,7 @@
 import { content } from './content';
 import SmileJournal from '../features/smile-journal/SmileJournal.astro';
 import ToothMap from '../features/tooth-map/ToothMap.astro';
+import FamilyProfiles from '../features/family-profiles/FamilyProfiles.astro';
 
 interface Props {
   lang: 'en' | 'ar';
@@ -35,6 +36,8 @@ const m = c.my;
       <a class="ds-btn" href="#/book">{m.emptyCta}</a>
     </div>
   </div>
+
+  <FamilyProfiles lang={lang} />
 
   <SmileJournal lang={lang} />
 

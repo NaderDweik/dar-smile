@@ -1,0 +1,96 @@
+---
+// Inside the booking form: pick a saved person and their name and new or returning status are filled in.
+import { strings } from './strings';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({ key: 'dar-smile:family', rel: s.rel, kind: s.kind });
+---
+<div class="ds-fp" data-fam-pick={data} hidden>
+  <p class="ds-fp__t" id="ds-fp-t">{s.pickTitle}</p>
+  <p class="ds-fp__lead">{s.pickLead}</p>
+  <div class="ds-fp__opts" role="group" aria-labelledby="ds-fp-t" data-fam-opts></div>
+</div>
+
+<script>
+  import { cleanName, forBooking, type Person } from './logic';
+  import { loadPeople } from './store';
+
+  const root = document.querySelector<HTMLElement>('[data-fam-pick]');
+  if (root) {
+    const d = JSON.parse(root.dataset.famPick!) as { rel: Record<string, string>; kind: Record<string, string> };
+    const opts = root.querySelector<HTMLElement>('[data-fam-opts]')!;
+    const nameIn = document.getElementById('ds-name') as HTMLInputElement | null;
+    let people: Person[] = [];
+
+    const mark = () => {
+      const now = cleanName(nameIn?.value ?? '');
+      opts.querySelectorAll<HTMLButtonElement>('button').forEach((b, i) => {
+        b.setAttribute('aria-pressed', String(cleanName(people[i].name) === now));
+      });
+    };
+
+    const render = () => {
+      people = loadPeople();
+      root.hidden = people.length === 0;
+      opts.replaceChildren(
+        ...people.map((p) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ds-fp__chip';
+          b.setAttribute('aria-pressed', 'false');
+          const name = document.createElement('span');
+          name.className = 'ds-fp__name';
+          name.textContent = p.name;
+          const meta = document.createElement('span');
+          meta.className = 'ds-fp__meta';
+          meta.textContent = `${d.rel[p.relation] ?? p.relation} · ${d.kind[p.kind] ?? p.kind}`;
+          b.append(name, meta);
+          b.addEventListener('click', () => choose(p));
+          return b;
+        })
+      );
+      mark();
+    };
+
+    // Fills the wizard's own fields and tells it about the change, so its state and validation follow.
+    const choose = (p: Person) => {
+      const v = forBooking(p);
+      if (nameIn) {
+        nameIn.value = v.name;
+        nameIn.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const radio = document.querySelector<HTMLInputElement>(`input[name="kind"][value="${v.kind}"]`);
+      if (radio) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      mark();
+    };
+
+    nameIn?.addEventListener('input', mark);
+    // The booking form is cleared after a visit is booked: no chip may stay marked for the person who was just booked.
+    nameIn?.form?.addEventListener('reset', () => window.setTimeout(mark, 0));
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/book')) render();
+    });
+    render();
+  }
+</script>
+
+<style is:global>
+  .ds-fp { display: grid; gap: 8px; margin-bottom: 20px; padding: 16px; border-radius: 18px; background: var(--ds-mint-1); border: 1px solid var(--ds-mint-2); }
+  .ds-fp__t { margin: 0; font-weight: 700; font-size: 15px; }
+  .ds-fp__lead { margin: 0; font-size: 14px; color: var(--ds-ink-2); }
+  .ds-fp__opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .ds-fp__chip {
+    display: grid; gap: 2px; min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 14px; cursor: pointer;
+    text-align: start; background: var(--ds-white); color: var(--ds-ink); border: 1.5px solid var(--ds-line-2); font: inherit;
+  }
+  .ds-fp__chip:hover { border-color: var(--ds-teal); }
+  .ds-fp__chip[aria-pressed='true'] { border-color: var(--ds-teal); box-shadow: inset 0 0 0 1px var(--ds-teal); }
+  .ds-fp__chip:focus-visible { outline: 3px solid var(--ds-teal); outline-offset: 2px; }
+  .ds-fp__name { font-weight: 700; }
+  .ds-fp__meta { font-size: 13px; color: var(--ds-ink-2); }
+  .ds-fp[hidden] { display: none !important; }
+</style>

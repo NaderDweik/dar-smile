@@ -42,6 +42,7 @@ export const meta: DemoMeta = {
       'Installable app that opens without a connection',
       'Privacy centre: see, export, restore or delete everything saved on the device',
       'Staged treatment plan: price and healing gap per stage, accept or note a question, print',
+      'Insurance claim tracker: status, dates, reference and a documents checklist per treatment',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -67,12 +68,13 @@ export const meta: DemoMeta = {
       'تطبيق قابل للتثبيت يفتح دون إنترنت',
       'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
       'خطة علاج على مراحل: سعر وفترة تعافٍ لكل مرحلة، وقبول أو سؤال، وطباعة',
+      'متابعة مطالبات التأمين: الحالة والتواريخ والمرجع وقائمة مستندات لكل علاج',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre', 'Treatment plan'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'خطة العلاج'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre', 'Treatment plan', 'Insurance claims'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'خطة العلاج', 'مطالبات التأمين'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

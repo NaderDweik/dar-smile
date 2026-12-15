@@ -113,7 +113,8 @@ jobs:
           remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
           git push "$remote" --delete "$QUEUED"
           # the next pull request is stacked on this branch: move it to main first, or GitHub would close it
-          for n in $(gh api "repos/$REPO/pulls?state=open&base=$BRANCH&per_page=100" -q '.[].number'); do
+          stacked=$(gh api "repos/$REPO/pulls?state=open&base=$BRANCH&per_page=100" -q '.[].number')
+          for n in $stacked; do
             gh api -X PATCH "repos/$REPO/pulls/$n" -f base=main --silent
           done
           git push "$remote" --delete "$BRANCH"

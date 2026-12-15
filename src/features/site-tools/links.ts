@@ -9,4 +9,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/claims', en: 'Insurance claims', ar: 'مطالبات التأمين' },
   { hash: '#/year', en: 'Year in smiles', ar: 'عامك في الابتسامة' },
   { hash: '#/sessions', en: 'Open sessions', ar: 'جلسات مفتوحة' },
+  { hash: '#/manage', en: 'My session booking', ar: 'حجز الجلسة' },
 ];

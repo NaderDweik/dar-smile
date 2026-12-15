@@ -8,6 +8,8 @@ import MapArt from './MapArt.astro';
 import Logo from './Logo.astro';
 import Account from './Account.astro';
 import Costs from './Costs.astro';
+import TreatmentGuide from '../features/treatment-guide/TreatmentGuide.astro';
+import { strings as guide } from '../features/treatment-guide/strings';
 import Photo from '../Photo.astro';
 import { photosFor } from '../photo';
 const ph = photosFor('dar-smile');
@@ -309,6 +311,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
         <p class="ds-kicker">{c.treatmentsPage.kicker}</p>
         <h1 class="ds-h1" tabindex="-1">{c.treatmentsPage.title}</h1>
         <p class="ds-lead">{c.treatmentsPage.lead}</p>
+        <p><a class="ds-link" href="#/guide">{guide[lang].link}<Fragment set:html={ARROW} /></a></p>
       </header>
 
       <section class="ds-wrap ds-tpage" aria-label={c.treatmentsPage.kicker}>
@@ -611,6 +614,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     </div>
     <Account lang={lang} />
     <Costs lang={lang} />
+    <TreatmentGuide lang={lang} />
 
     <!-- ============ Not found ============ -->
     <div class="ds-view" data-view="missing" hidden>
@@ -1378,7 +1382,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     // =====================================================================
     // Hash router
     // =====================================================================
-    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs'];
+    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide'];
     const views = qa('[data-view]');
     const navLinks = qa<HTMLAnchorElement>('[data-nav]');
     let firstRoute = true;

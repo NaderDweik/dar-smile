@@ -45,6 +45,7 @@ export const meta: DemoMeta = {
       'Insurance claim tracker: status, dates, reference and a documents checklist per treatment',
       'Year in smiles: a recap card of visits, brushing streaks and stickers, downloadable as a picture',
       'Open sessions: live places for the next two weeks, from the site\'s own API',
+      'Session booking with a code in one short form',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -73,6 +74,7 @@ export const meta: DemoMeta = {
       'متابعة مطالبات التأمين: الحالة والتواريخ والمرجع وقائمة مستندات لكل علاج',
       'عامك في الابتسامة: بطاقة ملخص للزيارات وسلاسل التنظيف والملصقات، تنزّل صورةً',
       'جلسات مفتوحة: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
+      'حجز الجلسات بنموذج قصير مع رمز للحجز',
     ],
   },
   views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year', 'sessions'],

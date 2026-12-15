@@ -1,0 +1,257 @@
+---
+// Recap of a year: visits, brushing streaks and passport stickers. The card can be downloaded as a PNG.
+import type { Lang } from '../../types';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const data = JSON.stringify({ locale: lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', rtl: lang === 'ar', s });
+---
+<section class="ds-view kt-view ds-ys-view" data-view="year" aria-labelledby="kt-h-year" hidden>
+  <div class="ds-wrap ds-ys" data-ys-root data-ys={data}>
+    <p class="ds-kicker">{s.kicker}</p>
+    <h1 class="ds-h1" id="kt-h-year" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+
+    <fieldset class="ds-ys__years" data-ys-years>
+      <legend>{s.yearLbl}</legend>
+    </fieldset>
+
+    <figure class="ds-ys__card" data-ys-card>
+      <figcaption class="ds-ys__cap" data-ys-cap></figcaption>
+      <div class="ds-ys__head">
+        <span class="ds-ys__brand">{s.brand}</span>
+        <span class="ds-ys__year" data-ys-year></span>
+      </div>
+      <p class="ds-ys__tag" data-ys-tag></p>
+      <div class="ds-ys__stats" data-ys-stats></div>
+      <p class="ds-ys__strip-lbl">{s.stripLbl}</p>
+      <ol class="ds-ys__strip" data-ys-strip></ol>
+      <p class="ds-ys__foot">{s.foot}</p>
+    </figure>
+
+    <div class="ds-ys__actions">
+      <button class="ds-btn" type="button" data-ys-download>{s.download}</button>
+    </div>
+    <p class="kt-status" role="status" data-ys-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .ds-ys { max-width: 620px; }
+  .ds-ys__years { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+  .ds-ys__years legend { width: 100%; margin: 0 0 8px; padding: 0; font-weight: 700; }
+  .ds-ys__years label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px; cursor: pointer; font-weight: 600; }
+  .ds-ys__years label:has(input:checked) { border-width: 2px; border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+  .ds-ys__years input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .ds-ys__years label:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
+
+  /* The card: a smile of twelve teeth, one per month, filled by how many days were brushed and flossed. */
+  .ds-ys__card { position: relative; margin: 0; padding: clamp(22px, 4vw, 34px); border: 1px solid color-mix(in srgb, currentColor 26%, transparent); border-radius: 22px; background: color-mix(in srgb, currentColor 4%, transparent); }
+  .ds-ys__cap { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; }
+  .ds-ys__card[data-sample] .ds-ys__cap { color: inherit; }
+  .ds-ys__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .ds-ys__brand { font-weight: 700; letter-spacing: 0.04em; font-size: 14px; }
+  .ds-ys__year { font-family: var(--ds-display, serif); font-size: clamp(2.6rem, 9vw, 3.8rem); line-height: 1; }
+  .ds-ys__tag { margin: 14px 0 22px; font-size: 14px; line-height: 1.5; opacity: 0.9; }
+  .ds-ys__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+  .ds-ys__stat { min-width: 0; padding: 14px; border-radius: 14px; background: color-mix(in srgb, currentColor 7%, transparent); }
+  .ds-ys__stat b { display: block; font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.1; font-weight: 800; }
+  .ds-ys__stat span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; }
+  .ds-ys__strip-lbl { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+  .ds-ys__strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 120px; margin: 0; padding: 0; list-style: none; }
+  .ds-ys__tooth { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
+  .ds-ys__tooth i { display: block; width: 100%; height: 100%; max-height: 92px; border: 2px solid currentColor; border-radius: 10px 10px 14px 14px; background: linear-gradient(to top, currentColor calc(var(--f, 0) * 100%), transparent 0); }
+  .ds-ys__tooth span { font-size: 11px; line-height: 1; }
+  .ds-ys__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ds-ys__foot { margin: 18px 0 0; font-size: 13px; line-height: 1.5; opacity: 0.85; }
+  .ds-ys__actions { margin-top: 22px; }
+  .ds-ys-view .ds-ys__actions .ds-btn { min-height: 44px; }
+  .ds-ys-view :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .ds-ys__tooth i { transition: none; } }
+</style>
+
+<script>
+  import { KEY as JOURNAL_KEY, parseJournal } from '../smile-journal/logic';
+  import { KEY as PASSPORT_KEY, parsePassport } from '../kids-passport/logic';
+  import { dayKey, loadBookings } from '../../site/store';
+  import { exampleRecap, monthFill, recap, recapYears, type Recap } from './logic';
+
+  interface Data { locale: string; rtl: boolean; s: Record<string, any> }
+
+  const root = document.querySelector<HTMLElement>('[data-ys-root]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const d = JSON.parse(root.dataset.ys ?? '{}') as Data;
+    const s = d.s;
+    const el = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-ys-${n}]`)!;
+    const [years, card, cap, yearEl, tag, stats, strip, status, download] = [
+      el<HTMLFieldSetElement>('years'), el<HTMLElement>('card'), el<HTMLElement>('cap'), el<HTMLElement>('year'), el<HTMLElement>('tag'),
+      el<HTMLElement>('stats'), el<HTMLOListElement>('strip'), el<HTMLElement>('status'), el<HTMLButtonElement>('download'),
+    ];
+    const num = (n: number) => n.toLocaleString(d.locale);
+    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    // Storage can be blocked or hold junk: every read falls back to nothing saved. Today is read on each use.
+    const readJSON = (key: string): unknown => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+    const load = (year: number): Recap => {
+      const r = recap(year, parseJournal(readJSON(JOURNAL_KEY)), loadBookings(), parsePassport(readJSON(PASSPORT_KEY)), dayKey(new Date()));
+      return r.sample ? exampleRecap(year) : r;
+    };
+
+    let current = recapYears(new Date())[0];
+    recapYears(new Date()).forEach((y, i) => {
+      const lab = make('label');
+      const box = make('input');
+      box.type = 'radio';
+      box.name = 'ys-year';
+      box.value = String(y);
+      box.checked = i === 0;
+      box.addEventListener('change', () => { current = y; status.textContent = ''; render(); });
+      lab.append(box, document.createTextNode(String(y)));
+      years.append(lab);
+    });
+
+    const render = () => {
+      const r = load(current);
+      card.toggleAttribute('data-sample', r.sample);
+      cap.textContent = r.sample ? s.example : s.yours;
+      tag.textContent = r.sample ? s.sampleNote : '';
+      yearEl.textContent = String(r.year);
+      const figures: [number, string][] = [[r.visits, s.stats.visits], [r.brushDays, s.stats.brush], [r.streak, s.stats.streak], [r.stickers, s.stats.stickers]];
+      stats.replaceChildren(...figures.map(([n, label]) => {
+        const box = make('div', 'ds-ys__stat');
+        box.append(make('b', '', num(n)), make('span', '', label));
+        return box;
+      }));
+      strip.replaceChildren(...r.months.map((full, m) => {
+        const li = make('li', 'ds-ys__tooth');
+        li.style.setProperty('--f', String(monthFill(full, r.year, m)));
+        const i = make('i');
+        i.setAttribute('aria-hidden', 'true');
+        li.append(i, make('span', '', String(m + 1)), make('span', 'ds-ys__sr', `${s.months[m]}: ${num(full)}`));
+        return li;
+      }));
+    };
+
+    // The PNG is drawn on a canvas with the page's own colours and fonts, in the page's language.
+    const drawCard = async (r: Recap): Promise<Blob> => {
+      await document.fonts.ready;
+      const W = 1080, H = 1350, M = 96;
+      const cv = make('canvas');
+      cv.width = W;
+      cv.height = H;
+      const ctx = cv.getContext('2d');
+      if (!ctx) throw new Error('no canvas');
+      const fg = getComputedStyle(card).color || '#111111';
+      const body = getComputedStyle(document.body).backgroundColor;
+      const bg = body && body !== 'rgba(0, 0, 0, 0)' ? body : '#ffffff';
+      const ui = getComputedStyle(card).fontFamily || 'sans-serif';
+      const display = getComputedStyle(yearEl).fontFamily || 'serif';
+      const rtl = d.rtl;
+      ctx.direction = rtl ? 'rtl' : 'ltr';
+      ctx.textBaseline = 'alphabetic';
+      const align = rtl ? 'right' : 'left';
+      ctx.textAlign = align;
+      // X maps a logical position from the start edge to the canvas, so Arabic lays out mirrored.
+      const X = (x: number) => (rtl ? W - x : x);
+      const box = (x: number, y: number, w: number, h: number, r2: number) => {
+        ctx.beginPath();
+        const left = rtl ? W - x - w : x;
+        if (ctx.roundRect) ctx.roundRect(left, y, w, h, r2); else ctx.rect(left, y, w, h);
+      };
+      const text = (t: string, x: number, y: number, font: string, a: CanvasTextAlign = align) => {
+        ctx.font = font;
+        ctx.textAlign = a;
+        const xx = a === 'center' ? X(x) : X(x);
+        ctx.fillText(t, xx, y);
+      };
+      const wrap = (t: string, font: string, max: number) => {
+        ctx.font = font;
+        const out: string[] = [];
+        let cur = '';
+        for (const w of t.split(' ')) {
+          const next = cur ? `${cur} ${w}` : w;
+          if (cur && ctx.measureText(next).width > max) { out.push(cur); cur = w; } else cur = next;
+        }
+        if (cur) out.push(cur);
+        return out;
+      };
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = fg;
+      ctx.globalAlpha = 0.28;
+      box(48, 48, W - 96, H - 96, 44);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      text(s.brand, M, 150, `700 34px ${ui}`);
+      text(String(r.year), M, 330, `400 200px ${display}`);
+      text(r.sample ? s.example : s.yours, M, 400, `700 34px ${ui}`);
+
+      const figures: [number, string][] = [[r.visits, s.stats.visits], [r.brushDays, s.stats.brush], [r.streak, s.stats.streak], [r.stickers, s.stats.stickers]];
+      const tw = (W - 2 * M - 28) / 2;
+      figures.forEach(([n, label], i) => {
+        const x = M + (i % 2) * (tw + 28);
+        const y = 440 + Math.floor(i / 2) * 240;
+        ctx.globalAlpha = 0.08;
+        box(x, y, tw, 220, 30);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        text(num(n), x + 36, y + 112, `800 104px ${ui}`, align);
+        wrap(label, `500 30px ${ui}`, tw - 72).forEach((line, j) => text(line, x + 36, y + 160 + j * 36, `500 30px ${ui}`));
+      });
+
+      text(s.stripLbl, M, 950, `700 32px ${ui}`);
+      const col = (W - 2 * M) / 12;
+      const barW = 52, base = 1150, barH = 180;
+      r.months.forEach((full, m) => {
+        const x = M + m * col + (col - barW) / 2;
+        const left = rtl ? W - x - barW : x;
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 4;
+        box(x, base - barH, barW, barH, 14);
+        ctx.stroke();
+        const f = monthFill(full, r.year, m);
+        if (f > 0) {
+          ctx.fillStyle = fg;
+          ctx.fillRect(left, base - barH * f, barW, barH * f);
+        }
+        ctx.fillStyle = fg;
+        text(String(m + 1), x + barW / 2, base + 46, `500 24px ${ui}`, 'center');
+      });
+
+      const foot = wrap(s.foot, `400 26px ${ui}`, W - 2 * M);
+      foot.forEach((line, j) => text(line, M, 1250 + j * 36, `400 26px ${ui}`));
+
+      return new Promise<Blob>((resolve, reject) => cv.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/png'));
+    };
+
+    download.addEventListener('click', async () => {
+      try {
+        const r = load(current);
+        const blob = await drawCard(r);
+        const url = URL.createObjectURL(blob);
+        const a = make('a');
+        a.href = url;
+        a.download = `dar-smile-${r.year}${r.sample ? '-example' : ''}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = s.downloaded;
+      } catch {
+        status.textContent = s.noPng;
+      }
+    });
+    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/year')) render(); });
+    render();
+  }
+</script>

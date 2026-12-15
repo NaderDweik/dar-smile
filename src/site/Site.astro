@@ -1,4 +1,6 @@
 ---
+import SiteTools from '../features/site-tools/SiteTools.astro';
+import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
 import { content } from './content';
 import { CAT_ICONS, ARROW, STAR, QUOTE, TOOTH } from './art';
 import Portrait from './Portrait.astro';
@@ -638,6 +640,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     <PreVisitForm lang={lang} />
 
     <!-- ============ Not found ============ -->
+    <ComfortSettings lang={lang} />
     <div class="ds-view" data-view="missing" hidden>
       <header class="ds-wrap ds-pagehead">
         <p class="ds-kicker">{c.notFound.kicker}</p>
@@ -704,6 +707,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
         <button class="ds-linkbtn ds-linkbtn--light" type="button" data-top>{c.footer.top}</button>
       </div>
     </div>
+    <SiteTools lang={lang} />
   </footer>
 </div>
 
@@ -1398,7 +1402,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     // =====================================================================
     // Hash router
     // =====================================================================
-    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form'];
+    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort'];
     const views = qa('[data-view]');
     const navLinks = qa<HTMLAnchorElement>('[data-nav]');
     let firstRoute = true;

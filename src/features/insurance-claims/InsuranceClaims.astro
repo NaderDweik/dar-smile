@@ -1,0 +1,302 @@
+---
+// Pre-approval tracker: one card per claim, a four-step track, the waiting time and a documents checklist.
+import type { Lang } from '../../types';
+import { content } from '../../site/content';
+import { en, ar } from './strings';
+import { KEY, MAX_CLAIMS, MAX_REF, REPLY_DAYS, STATUSES, TRACK, DOCS } from './logic';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const c = content[lang];
+const treatments = c.treatments.map((t) => ({ id: t.id, name: t.name, cat: t.cat }));
+const insurers = c.costs.insurers.map((i) => ({ id: i.id, name: i.name }));
+const data = JSON.stringify({
+  key: KEY, locale: lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', s,
+  treatments, insurers, docs: DOCS, statuses: STATUSES, track: TRACK,
+  max: MAX_CLAIMS, maxRef: MAX_REF, reply: REPLY_DAYS,
+});
+---
+<section class="ds-view kt-view ds-cl-view" data-view="claims" aria-labelledby="kt-h-claims" hidden>
+  <div class="ds-wrap ds-cl" data-cl-root data-cl={data}>
+    <p class="ds-kicker">{s.kicker}</p>
+    <h1 class="ds-h1" id="kt-h-claims" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <p class="ds-cl__note">{s.example}</p>
+
+    <div class="kt-grid">
+      <section class="kt-card" aria-labelledby="ds-cl-add">
+        <h2 id="ds-cl-add">{s.addTitle}</h2>
+        <form data-cl-form>
+          <label class="kt-field">{s.treatLbl}
+            <select name="treatment" required data-cl-treat>
+              {treatments.map((t) => <option value={t.id}>{t.name}</option>)}
+            </select>
+          </label>
+          <label class="kt-field">{s.insLbl}
+            <select name="insurer" required data-cl-ins>
+              {insurers.map((i) => <option value={i.id}>{i.name}</option>)}
+            </select>
+          </label>
+          <button class="ds-btn" type="submit">{s.add}</button>
+        </form>
+      </section>
+      <section class="kt-card">
+        <p class="ds-cl__sum" aria-live="polite" data-cl-sum></p>
+        <p>{s.privacy}</p>
+      </section>
+    </div>
+
+    <p class="ds-cl__empty" data-cl-empty>{s.empty}</p>
+    <ol class="ds-cl__list" data-cl-list></ol>
+    <p class="kt-status" role="status" data-cl-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .ds-cl { max-width: 880px; }
+  .ds-cl__note { margin: 0 0 24px; padding: 12px 16px; border-inline-start: 4px solid currentColor; border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); font-weight: 600; line-height: 1.55; }
+  .ds-cl__sum { margin: 0 0 12px; font-weight: 700; font-size: 1.1rem; }
+  .ds-cl-view .kt-card form { display: block; }
+  .ds-cl-view .kt-card select { box-sizing: border-box; width: 100%; min-height: 46px; padding: 8px 10px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 10px; }
+  .ds-cl-view .kt-card select option { color: #111; background: #fff; }
+  .ds-cl-view .kt-card .ds-btn { min-height: 44px; }
+  .ds-cl__empty { margin: 28px 0 0; font-weight: 600; }
+  .ds-cl__empty[hidden] { display: none; }
+
+  .ds-cl__list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 18px; }
+  .ds-cl__item { min-width: 0; padding: clamp(18px, 3vw, 26px); border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 14px; background: color-mix(in srgb, currentColor 4%, transparent); }
+  .ds-cl__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; margin: 0 0 16px; }
+  .ds-cl__head h2 { margin: 0; font-size: 1.2rem; line-height: 1.35; }
+  .ds-cl__ins { font-size: 14px; opacity: 0.85; }
+
+  /* The track: four steps joined by a line; the current step is filled, the steps before it are ticked. */
+  .ds-cl__track { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; }
+  .ds-cl__track li { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .ds-cl__track li::before { content: ''; position: absolute; top: 13px; inset-inline-start: -50%; width: 100%; height: 3px; background: color-mix(in srgb, currentColor 22%, transparent); z-index: 0; }
+  .ds-cl__track li:first-child::before { display: none; }
+  .ds-cl__track li[data-state="done"]::before { background: currentColor; }
+  .ds-cl__dot { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; background: transparent; font-size: 13px; font-weight: 800; }
+  .ds-cl__track li[data-state="done"] .ds-cl__dot { background: color-mix(in srgb, currentColor 22%, transparent); }
+  .ds-cl__track li[data-state="current"] .ds-cl__dot { border-width: 4px; }
+  .ds-cl__track li[data-state="todo"] { opacity: 0.6; }
+  .ds-cl__track li[data-state="todo"] .ds-cl__dot { border-style: dashed; }
+
+  .ds-cl__next { margin: 0 0 12px; line-height: 1.55; }
+  .ds-cl__wait { margin: 0 0 16px; font-size: 14px; }
+  .ds-cl__wait progress { display: block; width: 100%; height: 10px; margin: 6px 0; accent-color: currentColor; }
+  .ds-cl__wait .ds-cl__late { font-weight: 700; }
+  .ds-cl__fields { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .ds-cl__fields .kt-field select, .ds-cl__fields .kt-field input { min-height: 46px; }
+  .ds-cl__help { margin: -8px 0 12px; font-size: 13px; opacity: 0.8; }
+  .ds-cl__docs { min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
+  .ds-cl__docs legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+  .ds-cl__docs .kt-choice { font-size: 15px; }
+  .ds-cl__docs .kt-choice input { flex: none; }
+  .ds-cl__count { margin: 2px 0 8px; font-size: 14px; font-weight: 700; }
+  .ds-cl__item .ds-btn--ghost { min-height: 44px; margin-top: 14px; }
+  .ds-cl-view :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .ds-cl__track li::before { transition: none; } }
+</style>
+
+<script>
+  import { KEY, docsFor, newId, parseClaims, parseDate, progress, trackIndex, waiting, type Claim, type Status } from './logic';
+  import { fill } from '../../site/store';
+
+  interface Focus { act: string; id: string; doc?: string }
+
+  interface Data {
+    key: string; locale: string; s: Record<string, any>;
+    treatments: { id: string; name: string; cat: string }[];
+    insurers: { id: string; name: string }[];
+    docs: Record<string, string[]>; statuses: readonly Status[]; track: readonly string[];
+    max: number; maxRef: number; reply: number;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-cl-root]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const d = JSON.parse(root.dataset.cl ?? '{}') as Data;
+    const s = d.s;
+    const el = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-cl-${n}]`)!;
+    const [list, empty, sum, status, form, treat, ins] = [
+      el<HTMLOListElement>('list'), el<HTMLElement>('empty'), el<HTMLElement>('sum'), el<HTMLElement>('status'),
+      el<HTMLFormElement>('form'), el<HTMLSelectElement>('treat'), el<HTMLSelectElement>('ins'),
+    ];
+    const tName = (id: string) => d.treatments.find((t) => t.id === id)?.name ?? id;
+    const iName = (id: string) => d.insurers.find((i) => i.id === id)?.name ?? id;
+    const docsOf = (t: string) => docsFor(d.treatments.find((x) => x.id === t)?.cat ?? 'checkups');
+    const fmt = (dt: Date) => dt.toLocaleDateString(d.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    const num = (n: number) => n.toLocaleString(d.locale);
+
+    treat.replaceChildren(...d.treatments.map((t) => new Option(t.name, t.id)));
+    ins.replaceChildren(...d.insurers.map((i) => new Option(i.name, i.id)));
+
+    const read = (): Claim[] => {
+      try { return parseClaims(JSON.parse(localStorage.getItem(KEY) || 'null'), d.treatments.map((t) => t.id), d.insurers.map((i) => i.id), docsOf); } catch { return []; }
+    };
+    const write = (v: Claim[]) => {
+      try { localStorage.setItem(KEY, JSON.stringify({ claims: v })); return true; } catch { return false; }
+    };
+    let claims = read();
+    const commit = (next: Claim[], msg: string, focus?: Focus) => {
+      claims = next;
+      status.textContent = write(claims) ? msg : s.saveFail;
+      render(focus);
+    };
+    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const field = (label: string, control: HTMLElement) => {
+      const l = make('label', 'kt-field', label);
+      l.append(control);
+      return l;
+    };
+
+    const card = (c: Claim, today: Date) => {
+      const li = make('li', 'ds-cl__item');
+      li.dataset.id = c.id;
+      const head = make('div', 'ds-cl__head');
+      head.append(make('h2', '', tName(c.treatment)), make('span', 'ds-cl__ins', iName(c.insurer)));
+      li.append(head);
+
+      const idx = trackIndex(c.status);
+      const track = make('ol', 'ds-cl__track');
+      track.setAttribute('aria-label', s.statuses[c.status]);
+      s.track.forEach((label: string, i: number) => {
+        const step = make('li');
+        step.dataset.state = i < idx ? 'done' : i === idx ? 'current' : 'todo';
+        if (i === idx) step.setAttribute('aria-current', 'step');
+        const dot = make('span', 'ds-cl__dot', i < idx ? '✓' : String(i + 1));
+        dot.setAttribute('aria-hidden', 'true');
+        step.append(dot, make('span', '', i === 3 && idx === 3 ? s.statuses[c.status] : label));
+        track.append(step);
+      });
+      li.append(track);
+      li.append(make('p', 'ds-cl__next', s.next[c.status]));
+
+      const wait = make('div', 'ds-cl__wait');
+      const w = waiting(c, today);
+      if (w) {
+        const bar = make('progress');
+        bar.max = d.reply;
+        bar.value = Math.min(w.day, d.reply);
+        bar.setAttribute('aria-label', s.waitLine.replace('{day}', String(w.day)).replace('{days}', String(d.reply)));
+        wait.append(make('span', w.overdue ? 'ds-cl__late' : '', fill(s.waitLine, { day: num(w.day), days: num(d.reply), due: fmt(w.due) })), bar);
+        if (w.overdue) wait.append(make('span', 'ds-cl__late', fill(s.overdue, { days: num(d.reply) })));
+      } else if (c.status !== 'draft') {
+        wait.append(make('span', '', s.noDate));
+      }
+      li.append(wait);
+
+      const fields = make('div', 'ds-cl__fields');
+      const sel = make('select');
+      sel.dataset.act = 'status';
+      sel.dataset.id = c.id;
+      d.statuses.forEach((st) => sel.append(new Option(s.statuses[st], st, false, st === c.status)));
+      const date = make('input');
+      date.type = 'date';
+      date.value = c.sent ?? '';
+      date.dataset.act = 'sent';
+      date.dataset.id = c.id;
+      const ref = make('input');
+      ref.type = 'text';
+      ref.maxLength = d.maxRef;
+      ref.value = c.ref;
+      ref.setAttribute('aria-describedby', `cl-ref-${c.id}`);
+      ref.dataset.act = 'ref';
+      ref.dataset.id = c.id;
+      fields.append(field(s.statusLbl, sel), field(s.sentLbl, date), field(s.refLbl, ref));
+      const help = make('p', 'ds-cl__help', s.refHelp);
+      help.id = `cl-ref-${c.id}`;
+      li.append(fields, help);
+
+      const list2 = docsOf(c.treatment);
+      const pr = progress(c, list2);
+      const set = make('fieldset', 'ds-cl__docs');
+      set.append(make('legend', '', s.docsLbl));
+      set.append(make('p', 'ds-cl__count', fill(s.progress, { done: num(pr.done), need: num(pr.need) })));
+      list2.forEach((doc) => {
+        const lab = make('label', 'kt-choice');
+        const box = make('input');
+        box.type = 'checkbox';
+        box.checked = c.docs.includes(doc);
+        box.dataset.act = 'doc';
+        box.dataset.id = c.id;
+        box.dataset.doc = doc;
+        lab.append(box, make('span', '', s.docs[doc] ?? doc));
+        set.append(lab);
+      });
+      li.append(set);
+
+      const rm = make('button', 'ds-btn ds-btn--ghost', s.remove);
+      rm.type = 'button';
+      rm.dataset.act = 'remove';
+      rm.dataset.id = c.id;
+      rm.setAttribute('aria-label', s.removeLbl.replace('{name}', tName(c.treatment)));
+      li.append(rm);
+      return li;
+    };
+
+    const render = (focus?: Focus) => {
+      const today = new Date();
+      list.replaceChildren(...claims.map((c) => card(c, today)));
+      empty.hidden = claims.length > 0;
+      const open = claims.filter((c) => c.status !== 'approved' && c.status !== 'declined').length;
+      const approved = claims.filter((c) => c.status === 'approved').length;
+      sum.textContent = fill(s.summary, { open: num(open), approved: num(approved) });
+      form.querySelector<HTMLButtonElement>('button')!.disabled = claims.length >= d.max;
+      if (focus) {
+        const sel = `[data-act="${focus.act}"][data-id="${focus.id}"]${focus.doc ? `[data-doc="${focus.doc}"]` : ''}`;
+        list.querySelector<HTMLElement>(sel)?.focus();
+      }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (claims.length >= d.max) { status.textContent = fill(s.full, { n: d.max }); return; }
+      const id = newId(claims);
+      const next: Claim = { id, treatment: treat.value, insurer: ins.value, status: 'draft', sent: null, ref: '', docs: [] };
+      commit([...claims, next], s.added, { act: 'status', id });
+    });
+
+    list.addEventListener('change', (e) => {
+      const t = e.target as HTMLElement & { dataset: DOMStringMap };
+      const id = t.dataset.id;
+      if (!id || !t.dataset.act) return;
+      const c = claims.find((x) => x.id === id);
+      if (!c) return;
+      if (t.dataset.act === 'status') {
+        const st = (t as HTMLSelectElement).value as Status;
+        commit(claims.map((x) => (x.id === id ? { ...x, status: st } : x)), s.saved, { act: 'status', id });
+      } else if (t.dataset.act === 'sent') {
+        const v = (t as HTMLInputElement).value;
+        const sent = parseDate(v) ? v : null;
+        commit(claims.map((x) => (x.id === id ? { ...x, sent } : x)), s.saved, { act: 'sent', id });
+      } else if (t.dataset.act === 'ref') {
+        const ref = (t as HTMLInputElement).value.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, d.maxRef);
+        commit(claims.map((x) => (x.id === id ? { ...x, ref } : x)), s.saved);
+      } else if (t.dataset.act === 'doc') {
+        const doc = t.dataset.doc ?? '';
+        const docs = (t as HTMLInputElement).checked ? [...new Set([...c.docs, doc])] : c.docs.filter((x) => x !== doc);
+        commit(claims.map((x) => (x.id === id ? { ...x, docs } : x)), s.saved, { act: 'doc', id, doc });
+      }
+    });
+    list.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act="remove"]');
+      if (!b) return;
+      const c = claims.find((x) => x.id === b.dataset.id);
+      const name = c ? tName(c.treatment) : '';
+      const rest = claims.filter((x) => x.id !== b.dataset.id);
+      commit(rest, s.removed.replace('{name}', name));
+      treat.focus();
+    });
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/claims')) { claims = read(); render(); }
+    });
+    render();
+  }
+</script>

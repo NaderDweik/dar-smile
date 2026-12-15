@@ -1,4 +1,5 @@
 ---
+import StaffDesk from '../features/staff-desk/Desk.astro';
 import ManageBooking from '../features/manage-booking/Manage.astro';
 import Sessions from '../features/sessions/Sessions.astro';
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
@@ -655,6 +656,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     <YearInSmiles lang={lang} />
     <Sessions lang={lang} />
     <ManageBooking lang={lang} />
+    <StaffDesk lang={lang} />
     <div class="ds-view" data-view="missing" hidden>
       <header class="ds-wrap ds-pagehead">
         <p class="ds-kicker">{c.notFound.kicker}</p>
@@ -1416,7 +1418,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     // =====================================================================
     // Hash router
     // =====================================================================
-    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year', 'sessions', 'manage'];
+    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year', 'sessions', 'manage', 'desk'];
     const views = qa('[data-view]');
     const navLinks = qa<HTMLAnchorElement>('[data-nav]');
     let firstRoute = true;

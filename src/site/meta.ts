@@ -44,6 +44,7 @@ export const meta: DemoMeta = {
       'Staged treatment plan: price and healing gap per stage, accept or note a question, print',
       'Insurance claim tracker: status, dates, reference and a documents checklist per treatment',
       'Year in smiles: a recap card of visits, brushing streaks and stickers, downloadable as a picture',
+      'Open sessions: live places for the next two weeks, from the site\'s own API',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -71,12 +72,13 @@ export const meta: DemoMeta = {
       'خطة علاج على مراحل: سعر وفترة تعافٍ لكل مرحلة، وقبول أو سؤال، وطباعة',
       'متابعة مطالبات التأمين: الحالة والتواريخ والمرجع وقائمة مستندات لكل علاج',
       'عامك في الابتسامة: بطاقة ملخص للزيارات وسلاسل التنظيف والملصقات، تنزّل صورةً',
+      'جلسات مفتوحة: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year', 'sessions'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre', 'Treatment plan', 'Insurance claims', 'Year in smiles'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'خطة العلاج', 'مطالبات التأمين', 'عامك في الابتسامة'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre', 'Treatment plan', 'Insurance claims', 'Year in smiles', 'Open sessions'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'خطة العلاج', 'مطالبات التأمين', 'عامك في الابتسامة', 'جلسات مفتوحة'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

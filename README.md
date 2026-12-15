@@ -2,6 +2,8 @@
 
 Unhurried dentistry for smiles worth keeping.
 
+**Live demo:** [English](https://naderdweik.github.io/dar-smile/) · [العربية](https://naderdweik.github.io/dar-smile/ar/)
+
 > **Concept project.** Dar Smile Dental Clinic is a fictional business, not a real client. This site was designed and built as a portfolio piece by Nibnee.
 
 ![Dar Smile Dental Clinic, English version](screenshots/en.webp)

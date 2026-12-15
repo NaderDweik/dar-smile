@@ -3,6 +3,7 @@ import { content } from './content';
 import SmileJournal from '../features/smile-journal/SmileJournal.astro';
 import ToothMap from '../features/tooth-map/ToothMap.astro';
 import FamilyProfiles from '../features/family-profiles/FamilyProfiles.astro';
+import KidsPassport from '../features/kids-passport/KidsPassport.astro';
 
 interface Props {
   lang: 'en' | 'ar';
@@ -38,6 +39,8 @@ const m = c.my;
   </div>
 
   <FamilyProfiles lang={lang} />
+
+  <KidsPassport lang={lang} />
 
   <SmileJournal lang={lang} />
 

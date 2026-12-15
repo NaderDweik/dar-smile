@@ -36,6 +36,7 @@ export const meta: DemoMeta = {
       'Tooth chart: describe what you feel and attach it to a visit',
       'Family profiles: save people once and pick who the visit is for',
       'Instalment planner: deposit and monthly payments for your estimate',
+      "Kids' tooth passport: visit stickers, tooth-fairy log and a printable card",
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -55,6 +56,7 @@ export const meta: DemoMeta = {
       'مخطط أسنان: صف ما تشعر به وأرفقه بزيارة',
       'ملفات العائلة: احفظ الأسماء مرة واحدة، واختر لمن الزيارة عند الحجز',
       'مخطط الأقساط: عربون ودفعات شهرية لتقديرك',
+      'جواز أسنان الطفل: ملصقات للزيارات، وسجل جنّية الأسنان، وبطاقة قابلة للطباعة',
     ],
   },
   views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare'],

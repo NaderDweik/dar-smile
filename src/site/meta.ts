@@ -47,6 +47,7 @@ export const meta: DemoMeta = {
       'Open sessions: live places for the next two weeks, from the site\'s own API',
       'Session booking with a code in one short form',
       'Guests move or cancel a session with a code or a private link',
+      'A staff desk with a safe sign-in and today at a glance',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -77,12 +78,13 @@ export const meta: DemoMeta = {
       'جلسات مفتوحة: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
       'حجز الجلسات بنموذج قصير مع رمز للحجز',
       'نقل حجز الجلسة أو إلغاؤه برمز أو رابط خاص',
+      'مكتب للفريق بتسجيل دخول آمن وملخص لليوم',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year', 'sessions', 'manage'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy', 'plans', 'claims', 'year', 'sessions', 'manage', 'desk'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre', 'Treatment plan', 'Insurance claims', 'Year in smiles', 'Open sessions', 'My session booking'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'خطة العلاج', 'مطالبات التأمين', 'عامك في الابتسامة', 'جلسات مفتوحة', 'حجز الجلسة'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre', 'Treatment plan', 'Insurance claims', 'Year in smiles', 'Open sessions', 'My session booking', 'Front desk (team)'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'خطة العلاج', 'مطالبات التأمين', 'عامك في الابتسامة', 'جلسات مفتوحة', 'حجز الجلسة', 'الاستقبال (للفريق)'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

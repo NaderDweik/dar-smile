@@ -28,6 +28,7 @@ export const meta: DemoMeta = {
       'Confirmation codes and a downloadable calendar invite',
       'My appointments: reschedule or cancel up to 24 hours before',
       'Cost estimator with insurance cover and visit count',
+      'Three-question guide that suggests the right first visit',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -39,12 +40,13 @@ export const meta: DemoMeta = {
       'رموز تأكيد مع ملف تقويم قابل للتنزيل',
       'مواعيدي: إعادة الجدولة أو الإلغاء حتى 24 ساعة قبل الزيارة',
       'حاسبة تكلفة مع تغطية التأمين وعدد الزيارات',
+      'دليل من ثلاثة أسئلة يقترح الزيارة الأولى المناسبة',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

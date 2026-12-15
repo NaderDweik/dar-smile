@@ -1,0 +1,366 @@
+---
+import { content } from './content';
+
+interface Props {
+  lang: 'en' | 'ar';
+}
+const { lang } = Astro.props;
+const c = content[lang];
+const m = c.my;
+---
+<div class="ds-view" data-view="my" hidden>
+  <header class="ds-wrap ds-pagehead">
+    <p class="ds-kicker">{m.kicker}</p>
+    <h1 class="ds-h1" tabindex="-1">{m.title}</h1>
+    <p class="ds-lead">{m.lead}</p>
+  </header>
+
+  <div class="ds-wrap ds-my">
+    <p class="ds-my__local">{m.local}</p>
+
+    <section class="ds-my__sec" data-section="upcoming" aria-labelledby="ds-my-up" hidden>
+      <h2 class="ds-h2" id="ds-my-up">{m.upcoming}</h2>
+      <ol class="ds-my__list" data-list="upcoming"></ol>
+    </section>
+
+    <section class="ds-my__sec" data-section="history" aria-labelledby="ds-my-hist" hidden>
+      <h2 class="ds-h2" id="ds-my-hist">{m.history}</h2>
+      <ol class="ds-my__list" data-list="history"></ol>
+    </section>
+
+    <div class="ds-my__empty" data-my-empty hidden>
+      <p>{m.empty}</p>
+      <a class="ds-btn" href="#/book">{m.emptyCta}</a>
+    </div>
+  </div>
+
+  <p class="ds-my__toast" data-my-toast role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  import { canChange, downloadBookingIcs, fill, loadBookings, startOf, updateBooking, type Booking } from './store';
+
+  interface Treat {
+    id: string;
+    name: string;
+    duration: number;
+  }
+  interface AccountData {
+    lang: 'en' | 'ar';
+    treatments: Treat[];
+    doctors: { id: string; name: string }[];
+    time: { am: string; pm: string };
+    my: Record<string, string>;
+    info: { address: string };
+    brand: { full: string };
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-ds-root]');
+  const view = root?.querySelector<HTMLElement>('[data-view="my"]');
+  if (root && view) initMy(root, view);
+
+  function initMy(root: HTMLElement, view: HTMLElement) {
+    const data = JSON.parse(root.querySelector('[data-ds-json]')?.textContent || '{}') as AccountData;
+    const M = data.my;
+    const rtl = data.lang === 'ar';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fDate = new Intl.DateTimeFormat(rtl ? 'ar-JO-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const fTime = (m: number) => {
+      const h = Math.floor(m / 60);
+      const h12 = ((h + 11) % 12) + 1;
+      return `${h12}:${pad(m % 60)} ${h < 12 ? data.time.am : data.time.pm}`;
+    };
+    const el = (tag: string, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    const upSection = view.querySelector<HTMLElement>('[data-section="upcoming"]')!;
+    const histSection = view.querySelector<HTMLElement>('[data-section="history"]')!;
+    const upList = view.querySelector<HTMLElement>('[data-list="upcoming"]')!;
+    const histList = view.querySelector<HTMLElement>('[data-list="history"]')!;
+    const emptyEl = view.querySelector<HTMLElement>('[data-my-empty]')!;
+    const toast = view.querySelector<HTMLElement>('[data-my-toast]')!;
+
+    let toastTimer = 0;
+    const announce = (msg: string) => {
+      toast.textContent = msg;
+      toast.classList.add('is-on');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove('is-on'), 4000);
+    };
+
+    // Ref of the booking whose cancel question is open (two-step confirmation).
+    let pendingCancel: string | null = null;
+
+    const button = (label: string, cls: string, onClick: () => void, disabled = false) => {
+      const b = el('button', cls, label) as HTMLButtonElement;
+      b.type = 'button';
+      b.disabled = disabled;
+      b.addEventListener('click', onClick);
+      return b;
+    };
+
+    const actions = (b: Booking, t: Treat, ok: boolean) => {
+      const wrap = el('div', 'ds-my__actions');
+      if (pendingCancel === b.ref) {
+        const q = el('p', 'ds-my__ask', M.cancelAsk);
+        const yes = button(M.cancelYes, 'ds-btn ds-btn--sm ds-my__danger', () => {
+          pendingCancel = null;
+          updateBooking(b.ref, { status: 'cancelled' });
+          announce(fill(M.cancelledMsg, { ref: b.ref }));
+          render();
+        });
+        yes.dataset.confirmYes = '';
+        const no = button(M.cancelNo, 'ds-btn ds-btn--ghost ds-btn--sm', () => {
+          pendingCancel = null;
+          render();
+        });
+        wrap.append(q, yes, no);
+        requestAnimationFrame(() => yes.focus({ preventScroll: true }));
+        return wrap;
+      }
+      wrap.append(
+        button(M.add, 'ds-btn ds-btn--ghost ds-btn--sm', () => {
+          downloadBookingIcs(b, {
+            summary: fill(M.icsSummary, { treatment: t.name }),
+            description: fill(M.icsDesc, { ref: b.ref }),
+            location: `${data.brand.full}, ${data.info.address}`,
+            minutes: t.duration,
+          });
+          announce(M.icsDone);
+        })
+      );
+      wrap.append(
+        button(
+          M.move,
+          'ds-btn ds-btn--ghost ds-btn--sm',
+          () => {
+            location.hash = `#/book?reschedule=${encodeURIComponent(b.ref)}`;
+          },
+          !ok
+        ),
+        button(
+          M.cancel,
+          'ds-btn ds-btn--ghost ds-btn--sm',
+          () => {
+            pendingCancel = b.ref;
+            render();
+          },
+          !ok
+        )
+      );
+      return wrap;
+    };
+
+    const card = (b: Booking, kind: 'upcoming' | 'history') => {
+      const t = data.treatments.find((x) => x.id === b.t);
+      const doc = data.doctors.find((x) => x.id === b.doc);
+      const cancelled = b.status === 'cancelled';
+      const label = cancelled ? M.statusCancelled : kind === 'upcoming' ? M.statusBooked : M.statusPast;
+      const tone = cancelled ? 'cancelled' : kind === 'upcoming' ? 'booked' : 'past';
+      const li = el('li', `ds-my__card${cancelled ? ' is-cancelled' : ''}`);
+      const head = el('div', 'ds-my__head');
+      const ref = el('strong', 'ds-my__ref', b.ref);
+      ref.dir = 'ltr';
+      head.append(ref, el('span', `ds-my__pill is-${tone}`, label));
+      li.append(head, el('h3', 'ds-my__title', t?.name ?? ''));
+      li.append(el('p', 'ds-my__meta', `${fDate.format(startOf(b))} · ${fTime(b.time)}`));
+      li.append(el('p', 'ds-my__meta', `${M.dentist}: ${doc?.name ?? ''}`));
+      if (kind === 'upcoming' && t) {
+        const ok = canChange(b);
+        li.append(actions(b, t, ok));
+        if (!ok) li.append(el('p', 'ds-my__locked', M.locked));
+      }
+      return li;
+    };
+
+    const render = () => {
+      const all = loadBookings();
+      const now = Date.now();
+      const isUp = (b: Booking) => b.status === 'booked' && startOf(b).getTime() >= now;
+      const up = all.filter(isUp).sort((a, b) => startOf(a).getTime() - startOf(b).getTime());
+      const hist = all.filter((b) => !isUp(b)).sort((a, b) => startOf(b).getTime() - startOf(a).getTime());
+      upList.replaceChildren(...up.map((b) => card(b, 'upcoming')));
+      histList.replaceChildren(...hist.map((b) => card(b, 'history')));
+      upSection.hidden = up.length === 0;
+      histSection.hidden = hist.length === 0;
+      emptyEl.hidden = all.length > 0;
+    };
+
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/my')) {
+        pendingCancel = null;
+        render();
+      }
+    });
+    window.addEventListener('storage', render);
+    render();
+  }
+</script>
+
+<style is:global>
+  /* Appointments view (#/my) and shared demo bits. Prefixed .ds- like the rest of the site. */
+  .ds-my {
+    padding-block: 8px 72px;
+    display: grid;
+    gap: 40px;
+  }
+  .ds-my__local {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ds-ink-2);
+    padding-inline-start: 14px;
+    border-inline-start: 3px solid var(--ds-mint-2);
+  }
+  .ds-my__sec {
+    display: grid;
+    gap: 16px;
+  }
+  .ds-my__sec[hidden],
+  .ds-my__empty[hidden] {
+    display: none;
+  }
+  .ds-my__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .ds-my__card {
+    background: var(--ds-white);
+    border: 1px solid var(--ds-line);
+    border-radius: 18px;
+    padding: 20px 22px;
+    display: grid;
+    gap: 6px;
+  }
+  .ds-my__card.is-cancelled {
+    opacity: 0.7;
+  }
+  .ds-my__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ds-my__ref {
+    font-family: var(--ds-body);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--ds-ink-2);
+  }
+  .ds-my__pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--ds-mint);
+    color: var(--ds-teal-dd);
+  }
+  .ds-my__pill.is-cancelled {
+    background: #f3e3dc;
+    color: var(--ds-error);
+  }
+  .ds-my__pill.is-past {
+    background: var(--ds-mint-1);
+    color: var(--ds-ink-2);
+  }
+  .ds-my__title {
+    margin: 4px 0 0;
+    font-family: var(--ds-display);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ds-ink);
+  }
+  .ds-my__meta {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ds-ink-2);
+  }
+  .ds-my__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-block-start: 10px;
+  }
+  .ds-my__ask {
+    margin: 0;
+    width: 100%;
+    font-weight: 600;
+    color: var(--ds-ink);
+  }
+  .ds-my__danger {
+    background: var(--ds-error);
+    border-color: var(--ds-error);
+  }
+  .ds-my__locked {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ds-ink-2);
+  }
+  .ds-my__empty {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    padding: 28px;
+    border-radius: 18px;
+    background: var(--ds-mint-1);
+  }
+  .ds-my__empty p {
+    margin: 0;
+  }
+  .ds-my__toast {
+    position: fixed;
+    inset-inline: 16px;
+    inset-block-end: 20px;
+    z-index: 50;
+    margin: 0 auto;
+    max-width: 420px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: var(--ds-ink);
+    color: var(--ds-white);
+    font-size: 15px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(11, 43, 41, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.3s var(--ds-ease), transform 0.3s var(--ds-ease), visibility 0.3s;
+    pointer-events: none;
+  }
+  .ds-my__toast.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .ds-resched {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--ds-mint-1);
+    color: var(--ds-teal-dd);
+    font-weight: 600;
+  }
+  .ds-resched[hidden],
+  .ds-404__ctas[hidden] {
+    display: none;
+  }
+  .ds-404__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block-end: 72px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ds-my__toast {
+      transition: none;
+    }
+  }
+</style>

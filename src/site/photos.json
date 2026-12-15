@@ -1,0 +1,77 @@
+{
+  "hero": {
+    "id": "WbWRHms2ZGU",
+    "raw": "https://images.unsplash.com/photo-1758600588701-3aa5bb5d4e18",
+    "w": 3840,
+    "h": 2160,
+    "color": "#264040",
+    "blur": "LMDI,sDi10xZn,n~RkWqSeWB%2Rj",
+    "alt": {
+      "en": "A smiling patient at Dar Smile",
+      "ar": "مريضة مبتسمة في عيادة دار سمايل"
+    },
+    "author": "Vitaly Gariev",
+    "authorUrl": "https://unsplash.com/@silverkblack",
+    "link": "https://unsplash.com/photos/a-woman-with-blue-eyes-smiles-widely-at-the-camera-WbWRHms2ZGU"
+  },
+  "chair": {
+    "id": "Fdku_oMrDvk",
+    "raw": "https://images.unsplash.com/photo-1704455306251-b4634215d98f",
+    "w": 6147,
+    "h": 4098,
+    "color": "#d9d9d9",
+    "blur": "LUNd5cxvxuof_4M{aeIUIAWVt7fk",
+    "alt": {
+      "en": "A bright, modern treatment room with a dental chair",
+      "ar": "غرفة علاج حديثة ومشرقة مع كرسي أسنان"
+    },
+    "author": "Kari Bjorn Photography",
+    "authorUrl": "https://unsplash.com/@karibjorn",
+    "link": "https://unsplash.com/photos/a-dental-room-with-a-desk-and-chairs-Fdku_oMrDvk"
+  },
+  "doctor-khoury": {
+    "id": "P4VXFXKyOQM",
+    "raw": "https://images.unsplash.com/photo-1644335326474-544fbcf8855f",
+    "w": 4000,
+    "h": 5000,
+    "color": "#c0c0c0",
+    "blur": "LSJ*3ax^?^s:x]t6NGoM9~nhsCod",
+    "alt": {
+      "en": "Dr. Lina Khoury smiling in her white coat",
+      "ar": "د. لينا خوري مبتسمة بمعطفها الأبيض"
+    },
+    "author": "Othman El Marzak",
+    "authorUrl": "https://unsplash.com/@othmanelmarzak",
+    "link": "https://unsplash.com/photos/a-close-up-of-a-person-with-a-smile-on-their-face-P4VXFXKyOQM"
+  },
+  "doctor-saleh": {
+    "id": "607-cXjrge4",
+    "raw": "https://images.unsplash.com/photo-1674775372058-c4c8813c6611",
+    "w": 4000,
+    "h": 6000,
+    "color": "#d9d9d9",
+    "blur": "LcLqtmt5_NMx~qxuD*WB%gWCM{oz",
+    "alt": {
+      "en": "Dr. Omar Saleh in the clinic",
+      "ar": "د. عمر صالح في العيادة"
+    },
+    "author": "Laurent Yasiel",
+    "authorUrl": "https://unsplash.com/@laurentyasiel",
+    "link": "https://unsplash.com/photos/a-man-in-a-dentists-office-holding-a-pair-of-scissors-607-cXjrge4"
+  },
+  "doctor-odeh": {
+    "id": "_4xStiTXY1o",
+    "raw": "https://images.unsplash.com/photo-1770134223774-13b735e29201",
+    "w": 3000,
+    "h": 4243,
+    "color": "#8c7373",
+    "blur": "L7Ex*8H=FhIV~qEOM{-n^in$9aR-",
+    "alt": {
+      "en": "Dr. Rana Odeh smiling in her scrubs",
+      "ar": "د. رنا عودة مبتسمة بزي العمل"
+    },
+    "author": "Beatriz Mendez",
+    "authorUrl": "https://unsplash.com/@beatrizmendez",
+    "link": "https://unsplash.com/photos/a-woman-in-blue-scrubs-with-glasses-smiles-_4xStiTXY1o"
+  }
+}

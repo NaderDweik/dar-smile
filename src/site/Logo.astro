@@ -1,0 +1,83 @@
+---
+import { mark } from './mark';
+
+interface Props {
+  lang: 'en' | 'ar';
+  tone?: 'default' | 'light';
+  size?: number;
+}
+const { lang, tone = 'default', size = 40 } = Astro.props;
+
+const copy = {
+  en: { name: 'dar smile', sub: 'Dental clinic' },
+  ar: { name: 'دار سمايل', sub: 'عيادة طب الأسنان' },
+}[lang];
+---
+
+<span class:list={['ds-brandlogo', tone === 'light' && 'ds-brandlogo--light']} lang={lang} style={`--mark-size:${size}px`}>
+  <span class="ds-brandlogo__mark" set:html={mark} />
+  <span class="ds-brandlogo__type">
+    <span class="ds-brandlogo__name">{copy.name}</span>
+    <span class="ds-brandlogo__sub">{copy.sub}</span>
+  </span>
+</span>
+
+<style>
+  .ds-brandlogo {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--mark-size) * 0.3);
+    color: #0b2b29;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+  .ds-brandlogo__mark {
+    flex: none;
+    display: block;
+    width: var(--mark-size);
+    height: var(--mark-size);
+    transition: transform 0.5s var(--ds-ease, ease);
+  }
+  .ds-brandlogo__mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ds-brandlogo__type {
+    display: grid;
+    line-height: 1;
+  }
+  .ds-brandlogo__name {
+    font-family: var(--ds-display), Georgia, serif;
+    font-weight: 500;
+    font-size: calc(var(--mark-size) * 0.56);
+    letter-spacing: -0.035em;
+    font-variation-settings: 'opsz' 72;
+    color: inherit;
+  }
+  .ds-brandlogo__sub {
+    margin-top: calc(var(--mark-size) * 0.14);
+    font-family: var(--ds-body), system-ui, sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--mark-size) * 0.18);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #0f766e;
+  }
+  .ds-brandlogo:lang(ar) .ds-brandlogo__name {
+    font-weight: 600;
+    font-size: calc(var(--mark-size) * 0.52);
+    letter-spacing: 0;
+  }
+  .ds-brandlogo:lang(ar) .ds-brandlogo__sub {
+    font-size: calc(var(--mark-size) * 0.26);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .ds-brandlogo--light {
+    color: #f4f7f2;
+  }
+  .ds-brandlogo--light .ds-brandlogo__sub {
+    color: #d6eee5;
+  }
+</style>

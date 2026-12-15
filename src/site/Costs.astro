@@ -1,0 +1,291 @@
+---
+import { content } from './content';
+
+interface Props {
+  lang: 'en' | 'ar';
+}
+const { lang } = Astro.props;
+const c = content[lang];
+const k = c.costs;
+const cats = c.categories;
+const fmt = (n: number) => n.toLocaleString('en-US');
+---
+<div class="ds-view" data-view="costs" hidden>
+  <header class="ds-wrap ds-pagehead">
+    <p class="ds-kicker">{k.kicker}</p>
+    <h1 class="ds-h1" tabindex="-1">{k.title}</h1>
+    <p class="ds-lead">{k.lead}</p>
+  </header>
+
+  <div class="ds-wrap ds-cost">
+    <div class="ds-cost__main">
+      <section class="ds-cost__sec" aria-labelledby="ds-cost-pick">
+        <h2 class="ds-h2" id="ds-cost-pick">{k.pickTitle}</h2>
+        <p class="ds-step__hint">{k.pickHint}</p>
+        {cats.map((cat) => (
+          <div class="ds-optgroup">
+            <p class="ds-optgroup__t">{cat.label}</p>
+            <div class="ds-opts">
+              {c.treatments.filter((t) => t.cat === cat.id).map((t) => (
+                <label class="ds-opt">
+                  <input class="ds-vh" type="checkbox" name="cost-t" value={t.id} />
+                  <span class="ds-opt__name">{t.name}</span>
+                  <span class="ds-opt__meta"><span dir="ltr">{c.common.from} {fmt(t.price)} {c.common.jod}</span>{t.unit ? ` · ${t.unit}` : ''}</span>
+                  <span class="ds-opt__check" aria-hidden="true"></span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section class="ds-cost__sec" aria-labelledby="ds-cost-ins">
+        <h2 class="ds-h2" id="ds-cost-ins">{k.insTitle}</h2>
+        <p class="ds-step__hint">{k.insHint}</p>
+        <div class="ds-opts ds-cost__ins" role="radiogroup" aria-labelledby="ds-cost-ins">
+          {k.insurers.map((ins, i) => (
+            <label class="ds-opt">
+              <input class="ds-vh" type="radio" name="cost-ins" value={ins.id} checked={i === 0} />
+              <span class="ds-opt__name">{ins.name}</span>
+              <span class="ds-opt__meta">{ins.note}</span>
+              <span class="ds-opt__check" aria-hidden="true"></span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section class="ds-cost__sec ds-cost__table-wrap" data-cost-table aria-labelledby="ds-cost-tbl" hidden>
+        <h2 class="ds-h2" id="ds-cost-tbl">{k.sumTitle}</h2>
+        <div class="ds-cost__scroll">
+          <table class="ds-cost__table">
+            <thead>
+              <tr>
+                <th scope="col">{k.colT}</th>
+                <th scope="col">{k.colP}</th>
+                <th scope="col">{k.colC}</th>
+                <th scope="col">{k.colY}</th>
+              </tr>
+            </thead>
+            <tbody data-cost-rows></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="ds-cost__sum" aria-labelledby="ds-cost-sum">
+      <h2 class="ds-h2" id="ds-cost-sum">{k.sumTitle}</h2>
+      <p class="ds-cost__empty" data-cost-empty>{k.none}</p>
+      <dl class="ds-review" data-cost-sum hidden aria-live="polite">
+        <div class="ds-review__row"><dt>{k.total}</dt><dd dir="ltr" data-sum="total"></dd></div>
+        <div class="ds-review__row"><dt>{k.covered}</dt><dd dir="ltr" data-sum="covered"></dd></div>
+        <div class="ds-review__row"><dt>{k.youPay}</dt><dd dir="ltr" data-sum="pay"></dd></div>
+        <div class="ds-review__row"><dt>{k.visits}</dt><dd dir="ltr" data-sum="visits"></dd></div>
+      </dl>
+      <p class="ds-policy" data-cost-cap hidden>{k.capped}</p>
+      <p class="ds-help">{k.visitsHint}</p>
+      <p class="ds-help">{k.rangeNote}</p>
+      <a class="ds-btn" href="#/book" data-cost-book hidden></a>
+    </aside>
+  </div>
+</div>
+
+<script>
+  import { FOLLOW_UPS, INSURERS, estimate, type PriceLike } from './costs';
+  import { fill } from './store';
+
+  const KEY = 'dar-smile:estimate';
+
+  interface CostData {
+    lang: 'en' | 'ar';
+    treatments: (PriceLike & { name: string })[];
+    common: Record<string, string>;
+    costs: { bookOne: string };
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-ds-root]');
+  const view = root?.querySelector<HTMLElement>('[data-view="costs"]');
+  if (root && view) initCosts(root, view);
+
+  function initCosts(root: HTMLElement, view: HTMLElement) {
+    const data = JSON.parse(root.querySelector('[data-ds-json]')?.textContent || '{}') as CostData;
+    const jod = data.common.jod;
+    const fmt = (n: number) => n.toLocaleString('en-US');
+    const range = ([a, b]: [number, number]) => (a === b ? fmt(a) : `${fmt(a)} – ${fmt(b)}`);
+
+    const boxes = Array.from(view.querySelectorAll<HTMLInputElement>('input[name="cost-t"]'));
+    const radios = Array.from(view.querySelectorAll<HTMLInputElement>('input[name="cost-ins"]'));
+    const emptyEl = view.querySelector<HTMLElement>('[data-cost-empty]')!;
+    const sumEl = view.querySelector<HTMLElement>('[data-cost-sum]')!;
+    const capEl = view.querySelector<HTMLElement>('[data-cost-cap]')!;
+    const tableEl = view.querySelector<HTMLElement>('[data-cost-table]')!;
+    const rowsEl = view.querySelector<HTMLElement>('[data-cost-rows]')!;
+    const bookEl = view.querySelector<HTMLAnchorElement>('[data-cost-book]')!;
+    const out = (key: string) => view.querySelector<HTMLElement>(`[data-sum="${key}"]`)!;
+
+    // Selection survives a reload. Storage can be blocked, so every access is guarded.
+    const load = () => {
+      try {
+        const v = JSON.parse(window.localStorage.getItem(KEY) || '{}') as { sel?: unknown; ins?: unknown };
+        return {
+          sel: Array.isArray(v.sel) ? v.sel.filter((x): x is string => typeof x === 'string') : [],
+          ins: typeof v.ins === 'string' && INSURERS[v.ins] ? v.ins : 'none',
+        };
+      } catch {
+        return { sel: [] as string[], ins: 'none' };
+      }
+    };
+    const save = (s: { sel: string[]; ins: string }) => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(s));
+      } catch {
+        /* storage unavailable: the estimate still works */
+      }
+    };
+
+    const saved = load();
+    boxes.forEach((b) => (b.checked = saved.sel.includes(b.value)));
+    radios.forEach((r) => (r.checked = r.value === saved.ins));
+
+    const update = () => {
+      const sel = boxes.filter((b) => b.checked).map((b) => b.value);
+      const insId = radios.find((r) => r.checked)?.value || 'none';
+      save({ sel, ins: insId });
+
+      const picks = data.treatments.filter((t) => sel.includes(t.id));
+      emptyEl.hidden = picks.length > 0;
+      sumEl.hidden = picks.length === 0;
+      tableEl.hidden = picks.length === 0;
+      capEl.hidden = true;
+      bookEl.hidden = picks.length === 0;
+      if (!picks.length) {
+        rowsEl.replaceChildren();
+        return;
+      }
+
+      const res = estimate(picks, INSURERS[insId]);
+      out('total').textContent = `${jod} ${range(res.total)}`;
+      out('covered').textContent = `${jod} ${fmt(res.covered)}`;
+      out('pay').textContent = `${jod} ${range(res.pay)}`;
+      out('visits').textContent = String(res.visits);
+      capEl.hidden = !res.capped;
+
+      bookEl.href = `#/book?t=${encodeURIComponent(picks[0].id)}`;
+      bookEl.textContent = fill(data.costs.bookOne, { name: picks[0].name });
+
+      rowsEl.replaceChildren(
+        ...res.lines.map((l, i) => {
+          const tr = document.createElement('tr');
+          const cells: [string, string][] = [
+            [picks[i].name, ''],
+            [`${jod} ${fmt(l.price)}`, 'num'],
+            [`${l.cover}%`, 'num'],
+            [`${jod} ${range(l.pay)}`, 'num'],
+          ];
+          cells.forEach(([text, cls], j) => {
+            const td = document.createElement(j === 0 ? 'th' : 'td') as HTMLTableCellElement;
+            if (j === 0) td.scope = 'row';
+            if (cls) td.className = cls;
+            td.textContent = text;
+            tr.append(td);
+          });
+          return tr;
+        })
+      );
+    };
+
+    view.addEventListener('change', update);
+    update();
+  }
+</script>
+
+<style is:global>
+  /* Cost estimator view (#/costs). */
+  .ds-cost {
+    display: grid;
+    gap: 32px;
+    padding-block: 8px 72px;
+  }
+  .ds-cost__main {
+    display: grid;
+    gap: 40px;
+    min-width: 0;
+  }
+  .ds-cost__sec {
+    display: grid;
+    gap: 16px;
+  }
+  .ds-cost__sec[hidden],
+  .ds-cost__sum [hidden] {
+    display: none;
+  }
+  .ds-cost__ins {
+    grid-template-columns: 1fr;
+  }
+  .ds-cost__sum {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    padding: 24px;
+    border-radius: 22px;
+    background: var(--ds-white);
+    border: 1px solid var(--ds-line);
+  }
+  .ds-cost__sum .ds-h2 {
+    margin: 0;
+  }
+  .ds-cost__empty {
+    margin: 0;
+    color: var(--ds-ink-2);
+  }
+  .ds-cost__sum .ds-review__row dd {
+    text-align: end;
+    font-weight: 600;
+  }
+  .ds-cost__scroll {
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid var(--ds-line);
+    background: var(--ds-white);
+  }
+  .ds-cost__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  .ds-cost__table th,
+  .ds-cost__table td {
+    padding: 12px 14px;
+    text-align: start;
+    border-bottom: 1px solid var(--ds-line);
+    white-space: nowrap;
+  }
+  .ds-cost__table thead th {
+    font-size: 13px;
+    color: var(--ds-ink-2);
+    font-weight: 600;
+  }
+  .ds-cost__table tbody th {
+    font-weight: 600;
+    color: var(--ds-ink);
+    white-space: normal;
+  }
+  .ds-cost__table .num {
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    text-align: end;
+  }
+  .ds-cost__table tbody tr:last-child th,
+  .ds-cost__table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  @media (min-width: 900px) {
+    .ds-cost {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      align-items: start;
+    }
+    .ds-cost__sum {
+      position: sticky;
+      inset-block-start: 96px;
+    }
+  }
+</style>

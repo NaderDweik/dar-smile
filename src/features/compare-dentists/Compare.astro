@@ -1,0 +1,142 @@
+---
+// Compare dentists: a side-by-side table inside the #/doctors view.
+import { content } from '../../site/content';
+import { strings } from './strings';
+import { ARROW } from '../../site/art';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const docs = content[lang].doctors;
+const data = JSON.stringify({
+  doctors: docs.map((d) => ({ id: d.id, days: d.days })),
+  none: s.none, tooFew: s.tooFew,
+});
+---
+<section class="ds-wrap ds-cmp" aria-labelledby="ds-cmp-h" data-compare={data}>
+  <header class="ds-cmp__head">
+    <p class="ds-kicker">{s.kicker}</p>
+    <h2 class="ds-h2" id="ds-cmp-h">{s.title}</h2>
+    <p class="ds-lead">{s.lead}</p>
+  </header>
+  <fieldset class="ds-cmp__pick">
+    <legend class="ds-kicker">{s.pick}</legend>
+    <div class="ds-opts">
+      {docs.map((d) => (
+        <label class="ds-opt">
+          <input class="ds-vh" type="checkbox" name="cmp" value={d.id} checked />
+          <span class="ds-opt__name">{d.name}</span>
+          <span class="ds-opt__check" aria-hidden="true"></span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <p class="ds-cmp__msg" data-cmp-msg aria-live="polite"></p>
+  <div class="ds-cmp__wrap" data-cmp-wrap>
+    <table class="ds-cmp__table">
+      <caption class="ds-vh">{s.cap}</caption>
+      <thead>
+        <tr>
+          <th scope="col"><span class="ds-vh">{s.row}</span></th>
+          {docs.map((d) => <th scope="col" data-col={d.id}>{d.name}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">{s.focus}</th>
+          {docs.map((d) => (
+            <td data-col={d.id} data-label={d.name}>
+              <ul class="ds-pills">{d.focus.map((f) => <li>{f}</li>)}</ul>
+            </td>
+          ))}
+        </tr>
+        <tr>
+          <th scope="row">{s.langs}</th>
+          {docs.map((d) => <td data-col={d.id} data-label={d.name}>{d.langs.join(' · ')}</td>)}
+        </tr>
+        <tr>
+          <th scope="row">{s.days}</th>
+          {docs.map((d) => <td data-col={d.id} data-label={d.name}>{d.daysText}</td>)}
+        </tr>
+        <tr>
+          <th scope="row">{s.next}</th>
+          {docs.map((d) => <td data-col={d.id} data-label={d.name}><span data-next={d.id}></span></td>)}
+        </tr>
+        <tr>
+          <th scope="row"><span class="ds-vh">{s.row}</span></th>
+          {docs.map((d) => (
+            <td data-col={d.id} data-label={d.name}>
+              <a class="ds-btn" href={`#/book?d=${d.id}`}>{s.bookWith} {d.short}<Fragment set:html={ARROW} /></a>
+            </td>
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="ds-cmp__note">{s.note}</p>
+</section>
+
+<script>
+  import { takenBy } from '../../site/store';
+  import { nextFreeSlot } from './logic';
+  const root = document.querySelector<HTMLElement>('[data-compare]');
+  if (root) {
+    const d = JSON.parse(root.dataset.compare!);
+    const lang = document.documentElement.lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB';
+    const fDay = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' });
+    const fTime = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' });
+    const msg = root.querySelector<HTMLElement>('[data-cmp-msg]')!;
+    const wrap = root.querySelector<HTMLElement>('[data-cmp-wrap]')!;
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('input[name="cmp"]')];
+    const now = new Date();
+    const next = new Map<string, string>();
+    for (const doc of d.doctors) {
+      const slot = nextFreeSlot(doc, now, (day, time) => !!takenBy(doc.id, day, time));
+      if (slot) {
+        const [y, m, dd] = slot.day.split('-').map(Number);
+        const when = new Date(y, m - 1, dd, Math.floor(slot.time / 60), slot.time % 60);
+        next.set(doc.id, `${fDay.format(when)}, ${fTime.format(when)}`);
+      } else next.set(doc.id, d.none);
+      const cell = root.querySelector<HTMLElement>(`[data-next="${doc.id}"]`);
+      if (cell) cell.textContent = next.get(doc.id)!;
+    }
+    const render = () => {
+      const on = new Set(boxes.filter((b) => b.checked).map((b) => b.value));
+      root.querySelectorAll<HTMLElement>('[data-col]').forEach((el) => (el.hidden = !on.has(el.dataset.col!)));
+      const enough = on.size >= 2;
+      wrap.hidden = !enough;
+      msg.textContent = enough ? '' : d.tooFew;
+    };
+    root.addEventListener('change', render);
+    render();
+  }
+</script>
+
+<style is:global>
+  .ds-cmp { display: grid; gap: 28px; padding-block: 56px 16px; }
+  .ds-cmp__head { display: grid; gap: 10px; }
+  .ds-cmp__head .ds-lead { margin: 0; }
+  .ds-cmp__pick { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .ds-cmp__pick legend { margin-bottom: 12px; }
+  .ds-cmp__msg { margin: 0; color: var(--ds-error); font-weight: 600; min-height: 0; }
+  .ds-cmp__msg:empty { display: none; }
+  .ds-cmp [hidden] { display: none !important; }
+  .ds-cmp__wrap { background: var(--ds-white); border: 1px solid var(--ds-line); border-radius: 22px; }
+  .ds-cmp__table { width: 100%; border-collapse: collapse; }
+  .ds-cmp__table th, .ds-cmp__table td { padding: 16px 18px; border-top: 1px solid var(--ds-line); text-align: start; vertical-align: top; }
+  .ds-cmp__table thead th { border-top: 0; font: 500 19px/1.3 var(--ds-display); }
+  .ds-cmp__table tbody th { width: 150px; font-weight: 600; color: var(--ds-ink-2); font-size: 15px; }
+  .ds-cmp__table tbody td .ds-btn { margin-top: 2px; }
+  .ds-cmp__table .ds-pills li { font-size: 14px; }
+  .ds-cmp__note { margin: 0; font-size: 14px; color: var(--ds-ink-2); }
+  @media (max-width: 699px) {
+    .ds-cmp__table thead { display: none; }
+    .ds-cmp__table, .ds-cmp__table tbody, .ds-cmp__table tr, .ds-cmp__table th, .ds-cmp__table td { display: block; width: auto; }
+    .ds-cmp__table tbody tr { padding-block: 6px; border-top: 1px solid var(--ds-line); }
+    .ds-cmp__table tbody th { width: auto; border-top: 0; padding-bottom: 4px; font-size: 14px; }
+    .ds-cmp__table tbody td { border-top: 0; padding-block: 4px; }
+    .ds-cmp__table tbody td::before { content: attr(data-label); display: block; font-size: 13px; font-weight: 700; color: var(--ds-teal); margin-bottom: 2px; }
+    .ds-cmp__table tbody tr:has(> th .ds-vh) { border-top: 0; }
+    .ds-cmp__table tbody tr:has(> th .ds-vh) td { padding-bottom: 14px; }
+    .ds-cmp__table tbody tr:has(> th .ds-vh) td .ds-btn { width: 100%; justify-content: center; }
+  }
+</style>

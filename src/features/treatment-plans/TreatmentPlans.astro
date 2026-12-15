@@ -1,0 +1,262 @@
+---
+// Staged treatment plan: a path of visits with price and healing gap per stage. Choices stay on this device.
+import type { Lang } from '../../types';
+import { content } from '../../site/content';
+import { en, ar } from './strings';
+import { PLANS, KEY, MAX_NOTE } from './logic';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const c = content[lang];
+const data = JSON.stringify({
+  key: KEY, maxNote: MAX_NOTE, locale: lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB',
+  s, plans: PLANS, names: s.plans,
+  treatments: Object.fromEntries(c.treatments.map((t) => [t.id, { name: t.name, price: t.price, unit: t.unit }])),
+});
+---
+<section class="ds-view kt-view ds-tp-view" data-view="plans" aria-labelledby="kt-h-plans" hidden>
+  <div class="ds-wrap ds-tp" data-tp-root data-tp={data}>
+    <p class="ds-kicker">{s.kicker}</p>
+    <h1 class="ds-h1" id="kt-h-plans" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <p class="ds-tp__example">{s.example}</p>
+
+    <fieldset class="ds-tp__pick">
+      <legend>{s.chooseLbl}</legend>
+      {PLANS.map((p, i) => (
+        <label class="ds-tp__chip">
+          <input type="radio" name="tp-plan" value={p.id} checked={i === 0} />
+          <span><strong>{s.plans[p.id].name}</strong><span class="ds-tp__chipText">{s.plans[p.id].text}</span></span>
+        </label>
+      ))}
+    </fieldset>
+
+    <p class="ds-tp__sum" aria-live="polite" data-tp-sum></p>
+    <ol class="ds-tp__path" aria-label={s.pathLbl} data-tp-path></ol>
+    <p class="kt-status" role="status" data-tp-status></p>
+
+    <div class="ds-tp__foot">
+      <p>{s.foot}</p>
+      <div class="ds-tp__btns">
+        <button class="ds-btn" type="button" data-tp-print>{s.print}</button>
+        <a class="ds-btn ds-btn--ghost" href="#/costs">{s.back}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .ds-tp-view .ds-tp { max-width: 760px; }
+  .ds-tp__example { margin: 0 0 22px; padding: 12px 16px; border-inline-start: 4px solid currentColor; border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); font-weight: 600; line-height: 1.55; }
+  .ds-tp__pick { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin: 0 0 26px; padding: 0; border: 0; min-width: 0; }
+  .ds-tp__pick legend { grid-column: 1 / -1; margin: 0 0 6px; padding: 0; font-weight: 700; }
+  .ds-tp__chip { position: relative; display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 14px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 14px; cursor: pointer; line-height: 1.45; }
+  .ds-tp__chip:has(input:checked) { border-width: 2px; border-color: currentColor; background: color-mix(in srgb, currentColor 7%, transparent); }
+  .ds-tp__chip input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: currentColor; }
+  .ds-tp__chip strong { display: block; }
+  .ds-tp__chipText { display: block; margin-top: 2px; font-size: 14px; opacity: 0.85; }
+  .ds-tp__chip:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
+  .ds-tp__sum { margin: 0 0 26px; font-weight: 700; line-height: 1.5; }
+
+  .ds-tp__path { list-style: none; margin: 0; padding: 0; }
+  .ds-tp__stage { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 18px; }
+  .ds-tp__stage:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 25px; top: 52px; bottom: 0; border-inline-start: 2px dashed color-mix(in srgb, currentColor 40%, transparent); }
+  .ds-tp__node { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid currentColor; border-radius: 50%; font-weight: 800; font-size: 18px; background: transparent; }
+  .ds-tp__stage[data-accepted] .ds-tp__node { border-width: 4px; background: color-mix(in srgb, currentColor 22%, transparent); }
+  .ds-tp__card { min-width: 0; margin-bottom: 8px; padding: clamp(16px, 3vw, 22px); border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 14px; background: color-mix(in srgb, currentColor 4%, transparent); }
+  .ds-tp__card h2 { margin: 0 0 6px; font-size: 1.15rem; line-height: 1.35; }
+  .ds-tp__meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 8px; font-size: 15px; }
+  .ds-tp__meta b { font-weight: 700; }
+  .ds-tp__tag { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid currentColor; font-size: 13px; font-weight: 700; }
+  .ds-tp__desc { margin: 0 0 10px; line-height: 1.55; }
+  .ds-tp__row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .ds-tp__ask { margin-top: 12px; }
+  .ds-tp__ask textarea { box-sizing: border-box; width: 100%; min-height: 92px; padding: 10px 12px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 10px; resize: vertical; }
+  .ds-tp__ask textarea:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .ds-tp__ask small { display: block; margin-top: 4px; opacity: 0.8; }
+  .ds-tp__saved { margin: 10px 0 0; padding-inline-start: 12px; border-inline-start: 3px solid currentColor; line-height: 1.5; overflow-wrap: anywhere; }
+  .ds-tp__saved[hidden] { display: none; }
+  .ds-tp__gap { grid-column: 2; margin: 0 0 18px; font-size: 14px; font-weight: 600; opacity: 0.9; }
+  .ds-tp__gap span { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
+  .ds-tp__check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; }
+  .ds-tp__check input { width: 22px; height: 22px; accent-color: currentColor; }
+  .ds-tp__foot { margin-top: 30px; padding-top: 18px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .ds-tp__foot p { margin: 0 0 16px; max-width: 62ch; line-height: 1.6; font-size: 15px; }
+  .ds-tp__btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ds-tp-view .ds-tp__btns .ds-btn { min-height: 44px; }
+  @media (prefers-reduced-motion: reduce) { .ds-tp__chip { transition: none; } }
+
+  @media print {
+    .ds-header, .ds-footer, .kt-tools, .ds-tp__pick, .ds-tp__btns, .ds-tp__ask, .ds-tp__row, [data-tp-status] { display: none !important; }
+    html:has(.ds-tp-view:not([hidden])), html:has(.ds-tp-view:not([hidden])) body, html:has(.ds-tp-view:not([hidden])) .ds-site { background: #fff !important; color: #111 !important; }
+    .ds-tp-view:not([hidden]) { padding: 0 !important; color: #111 !important; }
+    .ds-tp-view:not([hidden]) .ds-tp__card, .ds-tp-view:not([hidden]) .ds-tp__node, .ds-tp-view:not([hidden]) .ds-tp__example { border-color: #111 !important; background: #fff !important; color: #111 !important; }
+    .ds-tp-view:not([hidden]) .ds-tp__stage::before { border-color: #111 !important; }
+    .ds-tp-view:not([hidden]) .ds-tp__stage { break-inside: avoid; }
+    .ds-tp-view:not([hidden]) .ds-tp__foot { border-top-color: #111; }
+    .ds-tp-view:not([hidden]) .ds-tp__saved, .ds-tp-view:not([hidden]) .ds-kicker, .ds-tp-view:not([hidden]) .ds-tp__meta, .ds-tp-view:not([hidden]) .ds-tp__gap { color: #111 !important; }
+    .ds-tp-view:not([hidden]) .ds-tp__gap span { background: #fff; border: 1px solid #111; }
+  }
+</style>
+
+<script>
+  import { KEY, parseSaved, planById, schedule, totals, type SavedPlan } from './logic';
+  import { fill } from '../../site/store';
+
+  interface Data {
+    key: string; maxNote: number; locale: string;
+    s: Record<string, any>;
+    plans: { id: string; stages: { treatment: string; healDays: number }[] }[];
+    treatments: Record<string, { name: string; price: number; unit: string }>;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-tp-root]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const d = JSON.parse(root.dataset.tp ?? '{}') as Data;
+    const s = d.s;
+    const el = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-tp-${n}]`)!;
+    const [path, sumEl, status, print] = [el<HTMLOListElement>('path'), el<HTMLElement>('sum'), el<HTMLElement>('status'), el<HTMLButtonElement>('print')];
+    const money = (n: number) => n.toLocaleString(d.locale);
+    const prices = Object.fromEntries(Object.entries(d.treatments).map(([id, t]) => [id, t.price]));
+    const open = new Set<number>();
+
+    const read = (): SavedPlan => {
+      try { return parseSaved(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return parseSaved(null); }
+    };
+    const write = (v: SavedPlan) => {
+      try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch { return false; }
+    };
+    let st = read();
+    const say = (msg: string) => { status.textContent = msg; };
+    const commit = (next: SavedPlan, msg: string) => {
+      st = next;
+      say(write(st) ? msg : s.saveFail);
+    };
+
+    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    const stageNode = (plan: SavedPlan, i: number, when: Date) => {
+      const def = planById(plan.plan).stages[i];
+      const t = d.treatments[def.treatment];
+      const isLast = i === planById(plan.plan).stages.length - 1;
+      const accepted = plan.accepted.includes(i);
+      const li = make('li', 'ds-tp__stage');
+      if (accepted) li.dataset.accepted = '';
+      li.append(make('span', 'ds-tp__node', String(i + 1)));
+      li.querySelector('.ds-tp__node')!.setAttribute('aria-hidden', 'true');
+
+      const card = make('div', 'ds-tp__card');
+      const h = make('h2', '', `${fill(s.stage, { n: i + 1 })}: ${t.name}`);
+      const meta = make('p', 'ds-tp__meta');
+      meta.append(make('span', '', fill(s.visit, { date: when.toLocaleDateString(d.locale, { day: 'numeric', month: 'long', year: 'numeric' }) })));
+      meta.append(make('span', '', fill(s.price, { p: money(t.price) }) + (t.unit ? ` (${t.unit})` : '')));
+      if (accepted) meta.append(make('span', 'ds-tp__tag', s.accepted));
+      card.append(h, meta);
+
+      const check = make('label', 'ds-tp__check');
+      const box = make('input');
+      box.type = 'checkbox';
+      box.checked = accepted;
+      box.dataset.act = 'accept';
+      box.dataset.i = String(i);
+      check.append(box, make('span', '', s.accept));
+      card.append(check);
+
+      const saved = make('p', 'ds-tp__saved', plan.notes[String(i)] ?? '');
+      saved.hidden = !plan.notes[String(i)];
+
+      const row = make('div', 'ds-tp__row');
+      const toggle = make('button', 'ds-btn ds-btn--ghost ds-btn--sm', s.note);
+      toggle.type = 'button';
+      toggle.dataset.act = 'toggle';
+      toggle.dataset.i = String(i);
+      toggle.setAttribute('aria-expanded', String(open.has(i)));
+      toggle.setAttribute('aria-controls', `tp-note-${i}`);
+      row.append(toggle);
+      card.append(row, saved);
+
+      const box2 = make('div', 'ds-tp__ask');
+      box2.id = `tp-note-${i}`;
+      box2.hidden = !open.has(i);
+      const label = make('label', 'kt-field', fill(s.noteLbl, { n: i + 1 }));
+      const area = make('textarea');
+      area.maxLength = d.maxNote;
+      area.value = plan.notes[String(i)] ?? '';
+      area.dataset.act = 'note';
+      area.dataset.i = String(i);
+      label.append(area);
+      box2.append(label, make('small', '', s.noteHelp));
+      card.append(box2);
+
+      li.append(card);
+      if (!isLast) {
+        const gap = make('p', 'ds-tp__gap');
+        const days = def.healDays;
+        gap.append(make('span', '', days ? fill(s.heal, { n: days }) : s.healNone));
+        li.append(gap);
+      } else {
+        li.append(make('p', 'ds-tp__gap', s.last));
+      }
+      return li;
+    };
+
+    const render = (focus?: { act: string; i: string }) => {
+      const plan = planById(st.plan);
+      const visits = schedule(plan, new Date());
+      const t = totals(plan, prices, st.accepted);
+      path.replaceChildren(...visits.map((v) => stageNode(st, v.index, v.when)));
+      sumEl.textContent = fill(s.totals, { total: money(t.total), acc: money(t.accepted), rem: money(t.remaining) });
+      root.querySelectorAll<HTMLInputElement>('input[name="tp-plan"]').forEach((r) => { r.checked = r.value === plan.id; });
+      if (focus) {
+        path.querySelector<HTMLElement>(`[data-act="${focus.act}"][data-i="${focus.i}"]`)?.focus();
+      }
+    };
+
+    path.addEventListener('change', (e) => {
+      const t = e.target as HTMLElement;
+      if (t instanceof HTMLInputElement && t.dataset.act === 'accept') {
+        const i = Number(t.dataset.i);
+        const accepted = t.checked ? [...new Set([...st.accepted, i])].sort((a, b) => a - b) : st.accepted.filter((n) => n !== i);
+        commit({ ...st, accepted }, s.saved);
+        render({ act: 'accept', i: String(i) });
+      } else if (t instanceof HTMLTextAreaElement && t.dataset.act === 'note') {
+        const i = t.dataset.i ?? '0';
+        const text = t.value.trim().slice(0, d.maxNote);
+        const notes = { ...st.notes };
+        if (text) notes[i] = text; else delete notes[i];
+        commit({ ...st, notes }, s.noteSaved);
+        render({ act: 'note', i });
+      }
+    });
+    path.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act="toggle"]');
+      if (!b) return;
+      const i = Number(b.dataset.i);
+      if (open.has(i)) open.delete(i); else open.add(i);
+      render({ act: 'toggle', i: String(i) });
+    });
+    root.addEventListener('change', (e) => {
+      const r = e.target as HTMLInputElement;
+      if (r.name !== 'tp-plan') return;
+      const changed = st.accepted.length > 0 || Object.keys(st.notes).length > 0;
+      open.clear();
+      st = { plan: r.value, accepted: [], notes: {} };
+      if (!write(st)) say(s.saveFail);
+      else say(changed ? s.switched : '');
+      render();
+    });
+    print.addEventListener('click', () => window.print());
+    // Read again each time the page is opened, and when a day has changed (dates are read on render).
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/plans')) { st = read(); render(); }
+    });
+    render();
+  }
+</script>

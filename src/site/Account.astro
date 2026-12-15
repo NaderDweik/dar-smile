@@ -1,6 +1,7 @@
 ---
 import { content } from './content';
 import SmileJournal from '../features/smile-journal/SmileJournal.astro';
+import ToothMap from '../features/tooth-map/ToothMap.astro';
 
 interface Props {
   lang: 'en' | 'ar';
@@ -36,6 +37,8 @@ const m = c.my;
   </div>
 
   <SmileJournal lang={lang} />
+
+  <ToothMap lang={lang} />
 
   <p class="ds-my__toast" data-my-toast role="status" aria-live="polite"></p>
 </div>

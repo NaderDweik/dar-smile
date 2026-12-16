@@ -9,6 +9,8 @@ import Logo from './Logo.astro';
 import Account from './Account.astro';
 import Costs from './Costs.astro';
 import TreatmentGuide from '../features/treatment-guide/TreatmentGuide.astro';
+import Compare from '../features/compare-dentists/Compare.astro';
+import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
 import Photo from '../Photo.astro';
 import { photosFor } from '../photo';
@@ -418,6 +420,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
           </article>
         ))}
       </div>
+      <Compare lang={lang} />
     </div>
 
     <!-- ============ BOOK ============ -->
@@ -641,6 +644,9 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
         <div>
           <p class="ds-footer__brand"><Logo lang={lang} tone="light" size={48} /></p>
           <p class="ds-footer__muted">{c.footer.about}</p>
+          <ul class="ds-footer__list">
+            <li><a class="ds-footer__a" href="#/doctors">{compare[lang].footer}</a></li>
+          </ul>
         </div>
         <div>
           <h2 class="ds-footer__h">{c.footer.hoursTitle}</h2>
@@ -674,6 +680,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
 
 <script>
   import { gsap } from 'gsap';
+  import { dayKey, isOffered, slotsForWeekday } from '../features/compare-dentists/logic';
   import { canChange, downloadBookingIcs, fill, findBooking, loadBookings, newRef, saveBooking, takenBy, updateBooking, type Booking } from './store';
 
   type Treatment = { id: string; cat: string; duration: number; price: number; name: string; desc: string; unit: string };
@@ -732,40 +739,20 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
 
     // ---------- dates & deterministic availability ----------
     const pad = (n: number) => String(n).padStart(2, '0');
-    const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const keyOf = dayKey;
     const fromKey = (k: string) => {
       const [y, m, d] = k.split('-').map(Number);
       return new Date(y, m - 1, d);
-    };
-    const hash = (s: string) => {
-      let h = 2166136261;
-      for (let i = 0; i < s.length; i++) {
-        h ^= s.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return (h >>> 0) / 4294967295;
     };
     const now = new Date();
     const todayKey = keyOf(now);
     const days = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
     const tomorrowKey = keyOf(days[1]);
-    const slotsForDay = (d: Date) => {
-      const wd = d.getDay();
-      if (wd === 5) return [] as number[];
-      const [start, end] = wd === 6 ? [600, 930] : [540, 1110];
-      const out: number[] = [];
-      for (let m = start; m <= end; m += 30) {
-        if (wd !== 6 && (m === 810 || m === 840)) continue; // lunch
-        out.push(m);
-      }
-      return out;
-    };
+    const slotsForDay = (d: Date) => slotsForWeekday(d.getDay());
+    // The chair rule is shared with the dentist comparison (features/compare-dentists/logic.ts).
     const docFree = (doc: Doctor, d: Date, m: number) => {
-      if (!doc.days.includes(d.getDay())) return false;
-      if (keyOf(d) === todayKey && m < now.getHours() * 60 + now.getMinutes() + 60) return false;
       const holder = takenBy(doc.id, keyOf(d), m);
-      if (holder && holder.ref !== reschedRef) return false;
-      return hash(`${doc.id}|${keyOf(d)}|${m}`) > 0.45;
+      return isOffered(doc, d, m, now, !!holder && holder.ref !== reschedRef);
     };
     const tById = (id: string | null) => data.treatments.find((t) => t.id === id);
     const docById = (id: string | null) => data.doctors.find((d) => d.id === id);
@@ -3706,6 +3693,9 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
   }
   .ds-footer__list li {
     padding-block: 2px;
+  }
+  .ds-footer__muted + .ds-footer__list {
+    margin-top: 14px;
   }
   .ds-footer__a {
     display: inline-flex;

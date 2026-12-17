@@ -1,5 +1,6 @@
 ---
 import { content } from './content';
+import SmileJournal from '../features/smile-journal/SmileJournal.astro';
 
 interface Props {
   lang: 'en' | 'ar';
@@ -33,6 +34,8 @@ const m = c.my;
       <a class="ds-btn" href="#/book">{m.emptyCta}</a>
     </div>
   </div>
+
+  <SmileJournal lang={lang} />
 
   <p class="ds-my__toast" data-my-toast role="status" aria-live="polite"></p>
 </div>

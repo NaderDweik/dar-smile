@@ -11,6 +11,7 @@ import Costs from './Costs.astro';
 import TreatmentGuide from '../features/treatment-guide/TreatmentGuide.astro';
 import Compare from '../features/compare-dentists/Compare.astro';
 import Appearance from '../features/dark-mode/Appearance.astro';
+import { strings as journal } from '../features/smile-journal/strings';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
 import Photo from '../Photo.astro';
@@ -647,6 +648,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
           <p class="ds-footer__muted">{c.footer.about}</p>
           <ul class="ds-footer__list">
             <li><a class="ds-footer__a" href="#/doctors">{compare[lang].footer}</a></li>
+            <li><a class="ds-footer__a" href="#/my">{journal[lang].footer}</a></li>
           </ul>
         </div>
         <div>

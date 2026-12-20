@@ -1,0 +1,146 @@
+---
+// View #/aftercare: one guide at a time, with an hour-by-hour timeline and a printable sheet.
+import { content } from '../../site/content';
+import { strings } from './strings';
+import { guides as allGuides } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang];
+const guides = allGuides(lang);
+const named = guides.map((g) => ({ id: g.id, name: c.treatments.find((t) => t.id === g.id)?.name ?? g.id }));
+const data = JSON.stringify({
+  guides, when: s.when, phone: c.info.phone, timeline: s.timeline,
+});
+---
+<div class="ds-view ds-ac-view" data-view="aftercare" hidden>
+  <header class="ds-wrap ds-pagehead">
+    <p class="ds-kicker">{s.kicker}</p>
+    <h1 class="ds-h1" tabindex="-1">{s.title}</h1>
+    <p class="ds-lead">{s.lead}</p>
+  </header>
+  <div class="ds-wrap ds-ac" data-ac={data}>
+    <fieldset class="ds-ac__pick">
+      <legend class="ds-ac__legend">{s.pick}</legend>
+      <div class="ds-opts ds-ac__opts">
+        {named.map((g, i) => (
+          <label class="ds-opt">
+            <input class="ds-vh" type="radio" name="ac-treatment" value={g.id} checked={i === 0} />
+            <span class="ds-opt__name">{g.name}</span>
+            <span class="ds-opt__check" aria-hidden="true"></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <article class="ds-ac__sheet" aria-labelledby="ds-ac-name" data-ac-sheet>
+      <div class="ds-ac__top">
+        <h2 class="ds-h2" id="ds-ac-name" data-ac-name></h2>
+        <button class="ds-btn ds-btn--ghost ds-btn--sm ds-ac__print" type="button" data-ac-print>{s.print}</button>
+      </div>
+      <h3 class="ds-ac__h">{s.timeline}</h3>
+      <ol class="ds-ac__tl" data-ac-tl></ol>
+      <h3 class="ds-ac__h">{s.callTitle}</h3>
+      <ul class="ds-ac__call" data-ac-call></ul>
+      <p class="ds-ac__urgent">{s.urgent}</p>
+      <p class="ds-ac__note">{s.sheetNote} <span class="ds-ac__phone">{s.phone}: <a href={`tel:${c.info.phone.replace(/[^\d+]/g, '')}`} dir="ltr">{c.info.phone}</a></span></p>
+    </article>
+  </div>
+</div>
+
+<script>
+  import { pickGuide, timeline, type Guide } from './logic';
+  const root = document.querySelector<HTMLElement>('[data-ac]');
+  if (root) {
+    const d = JSON.parse(root.dataset.ac!) as { guides: Guide[]; when: Record<string, string> };
+    const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="ac-treatment"]')];
+    const name = root.querySelector<HTMLElement>('[data-ac-name]')!;
+    const tl = root.querySelector<HTMLElement>('[data-ac-tl]')!;
+    const call = root.querySelector<HTMLElement>('[data-ac-call]')!;
+    const tNames = new Map(radios.map((r) => [r.value, r.closest('.ds-opt')?.querySelector('.ds-opt__name')?.textContent ?? r.value]));
+
+    const fromHash = (): string | null => {
+      const m = location.hash.match(/^#\/aftercare\?(?:.*&)?t=([a-z-]+)/);
+      return m ? m[1] : null;
+    };
+
+    const render = (id: string) => {
+      const g = pickGuide(d.guides, id);
+      radios.forEach((r) => (r.checked = r.value === g.id));
+      name.textContent = tNames.get(g.id) ?? g.id;
+      tl.replaceChildren(
+        ...timeline(g).map((s) => {
+          const li = document.createElement('li');
+          li.className = 'ds-ac__step';
+          const when = document.createElement('span');
+          when.className = 'ds-ac__when';
+          when.textContent = d.when[String(s.h)] ?? `${s.h} h`;
+          const text = document.createElement('span');
+          text.className = 'ds-ac__text';
+          text.textContent = s.text;
+          li.append(when, text);
+          return li;
+        })
+      );
+      call.replaceChildren(
+        ...g.call.map((w) => {
+          const li = document.createElement('li');
+          li.textContent = w;
+          return li;
+        })
+      );
+    };
+
+    radios.forEach((r) =>
+      r.addEventListener('change', () => {
+        if (!r.checked) return;
+        render(r.value);
+        history.replaceState(null, '', `#/aftercare?t=${r.value}`);
+      })
+    );
+    root.querySelector('[data-ac-print]')!.addEventListener('click', () => window.print());
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/aftercare')) render(fromHash() ?? '');
+    });
+    render(fromHash() ?? '');
+  }
+</script>
+
+<style is:global>
+  .ds-ac { display: grid; gap: 28px; padding-block: 8px 72px; }
+  .ds-ac__pick { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .ds-ac__legend { margin-bottom: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-teal); }
+  .ds-ac__sheet { display: grid; gap: 18px; padding: clamp(22px, 3vw, 34px); border-radius: 22px; background: var(--ds-white); border: 1px solid var(--ds-line); min-width: 0; }
+  .ds-ac__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .ds-ac__top .ds-h2 { margin: 0; }
+  .ds-ac__h { margin: 10px 0 0; font: 500 19px/1.3 var(--ds-display); }
+  .ds-ac__tl, .ds-ac__call { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .ds-ac__step { display: grid; grid-template-columns: minmax(130px, 170px) minmax(0, 1fr); gap: 4px 18px; padding: 14px 0; border-top: 1px solid var(--ds-line); }
+  .ds-ac__when { font-weight: 700; color: var(--ds-teal); }
+  .ds-ac__text { color: var(--ds-ink); }
+  .ds-ac__call { gap: 8px; }
+  .ds-ac__call li { position: relative; padding-inline-start: 22px; color: var(--ds-ink); }
+  .ds-ac__call li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.65em; width: 9px; height: 9px; border-radius: 50%; background: var(--ds-coral-d); }
+  .ds-ac__note { margin: 6px 0 0; font-size: 14px; color: var(--ds-ink-2); }
+  .ds-ac__phone a { color: inherit; font-weight: 700; }
+  @media (max-width: 560px) {
+    .ds-ac__step { grid-template-columns: minmax(0, 1fr); }
+  }
+  .ds-ac__urgent { margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--ds-line-2); background: var(--ds-paper); font-weight: 600; }
+  /* Print only the open aftercare sheet, in black on white, even from the evening theme. */
+  @media print {
+    html:has(.ds-ac-view:not([hidden])) .ds-header,
+    html:has(.ds-ac-view:not([hidden])) .ds-footer,
+    html:has(.ds-ac-view:not([hidden])) .nb-credits,
+    html:has(.ds-ac-view:not([hidden])) .nb-demo,
+    html:has(.ds-ac-view:not([hidden])) dialog,
+    html:has(.ds-ac-view:not([hidden])) .ds-ac__pick,
+    html:has(.ds-ac-view:not([hidden])) .ds-ac__print { display: none !important; }
+    html:has(.ds-ac-view:not([hidden])), html:has(.ds-ac-view:not([hidden])) body, html:has(.ds-ac-view:not([hidden])) :has(.ds-ac-view) { background: #fff !important; }
+    .ds-ac-view svg, .ds-ac-view::before, .ds-ac-view::after { display: none !important; }
+    .ds-ac-view:not([hidden]), .ds-ac-view:not([hidden]) * { background: transparent !important; color: #111 !important; box-shadow: none !important; }
+    .ds-ac-view .ds-ac__sheet { border: 0; padding: 0; }
+    .ds-ac-view .ds-ac__step, .ds-ac-view .ds-ac__urgent { break-inside: avoid; border-color: #999; }
+    .ds-ac-view .ds-ac__call li::before { background: #111 !important; }
+  }
+</style>

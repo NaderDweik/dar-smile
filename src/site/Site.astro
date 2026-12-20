@@ -13,6 +13,8 @@ import Compare from '../features/compare-dentists/Compare.astro';
 import Appearance from '../features/dark-mode/Appearance.astro';
 import { strings as journal } from '../features/smile-journal/strings';
 import SiteSearch from '../features/site-search/SiteSearch.astro';
+import Aftercare from '../features/aftercare/Aftercare.astro';
+import { strings as aftercare } from '../features/aftercare/strings';
 import { strings as search } from '../features/site-search/strings';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
@@ -318,7 +320,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
         <h1 class="ds-h1" tabindex="-1">{c.treatmentsPage.title}</h1>
         <p class="ds-lead">{c.treatmentsPage.lead}</p>
         <p><a class="ds-link" href="#/guide">{guide[lang].link}<Fragment set:html={ARROW} /></a></p>
-        <p><button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" data-search-open>{search[lang].open}</button></p>
+        <p><button class="ds-btn ds-btn--ghost ds-btn--sm" type="button" data-search-open>{search[lang].open}</button> <a class="ds-link" href="#/aftercare">{aftercare[lang].footer}<Fragment set:html={ARROW} /></a></p>
       </header>
 
       <section class="ds-wrap ds-tpage" aria-label={c.treatmentsPage.kicker}>
@@ -623,6 +625,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     <Account lang={lang} />
     <Costs lang={lang} />
     <TreatmentGuide lang={lang} />
+    <Aftercare lang={lang} />
 
     <!-- ============ Not found ============ -->
     <div class="ds-view" data-view="missing" hidden>
@@ -654,6 +657,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
           <ul class="ds-footer__list">
             <li><a class="ds-footer__a" href="#/doctors">{compare[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/my">{journal[lang].footer}</a></li>
+            <li><a class="ds-footer__a" href="#/aftercare">{aftercare[lang].footer}</a></li>
             <li><button class="ds-linkbtn ds-linkbtn--light" type="button" data-search-open>{search[lang].footer}</button></li>
           </ul>
         </div>
@@ -1379,7 +1383,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     // =====================================================================
     // Hash router
     // =====================================================================
-    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide'];
+    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare'];
     const views = qa('[data-view]');
     const navLinks = qa<HTMLAnchorElement>('[data-nav]');
     let firstRoute = true;

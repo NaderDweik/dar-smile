@@ -32,6 +32,7 @@ export const meta: DemoMeta = {
       'Dentist comparison with each next free visit',
       'Brushing and flossing journal with streaks and a brush-change reminder',
       'Search across treatments, dentists, questions and pages (Ctrl K)',
+      'Aftercare guides with an hour-by-hour timeline, when-to-call notes and print',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -47,12 +48,13 @@ export const meta: DemoMeta = {
       'مقارنة بين الأطباء مع أقرب موعد متاح لكل منهم',
       'يوميات للتفريش والخيط مع سلسلة متواصلة وتذكير بتغيير الفرشاة',
       'بحث في العلاجات والأطباء والأسئلة والصفحات (Ctrl K)',
+      'أدلة عناية بعد الزيارة ساعة بساعة، مع متى تتصل بنا، وقابلة للطباعة',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

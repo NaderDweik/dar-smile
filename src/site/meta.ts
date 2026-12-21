@@ -34,6 +34,7 @@ export const meta: DemoMeta = {
       'Search across treatments, dentists, questions and pages (Ctrl K)',
       'Aftercare guides with an hour-by-hour timeline, when-to-call notes and print',
       'Tooth chart: describe what you feel and attach it to a visit',
+      'Family profiles: save people once and pick who the visit is for',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -51,6 +52,7 @@ export const meta: DemoMeta = {
       'بحث في العلاجات والأطباء والأسئلة والصفحات (Ctrl K)',
       'أدلة عناية بعد الزيارة ساعة بساعة، مع متى تتصل بنا، وقابلة للطباعة',
       'مخطط أسنان: صف ما تشعر به وأرفقه بزيارة',
+      'ملفات العائلة: احفظ الأسماء مرة واحدة، واختر لمن الزيارة عند الحجز',
     ],
   },
   views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare'],

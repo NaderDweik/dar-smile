@@ -1,0 +1,283 @@
+---
+// Tooth chart on the My page: tap a tooth, describe it, then attach the note to an upcoming booking.
+import { content } from '../../site/content';
+import { strings } from './strings';
+import { QUADRANTS, SYMPTOMS } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang];
+const data = JSON.stringify({
+  key: 'dar-smile:teeth', lang: lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB',
+  names: s.names, syms: s.syms, start: s.start, selected: s.selected, saved: s.saved, cleared: s.cleared,
+  empty: s.empty, saveFail: s.saveFail, none: s.none, noNote: s.noNote, attached: s.attached, noted: s.noted,
+  line: s.line, count: s.count, treatments: Object.fromEntries(c.treatments.map((t) => [t.id, t.name])),
+  doctors: Object.fromEntries(c.doctors.map((d) => [d.id, d.short])), with: lang === 'ar' ? 'مع' : 'with',
+});
+---
+<section class="ds-wrap ds-tm" aria-labelledby="ds-tm-h" data-tooth-map={data}>
+  <header class="ds-tm__head">
+    <p class="ds-kicker">{s.kicker}</p>
+    <h2 class="ds-h2" id="ds-tm-h">{s.title}</h2>
+    <p class="ds-lead">{s.lead}</p>
+  </header>
+
+  <div class="ds-tm__body">
+    <div class="ds-tm__chart" role="group" aria-label={s.chart}>
+      {QUADRANTS.map((q) => (
+        <div class="ds-tm__quad">
+          <p class="ds-tm__qn">{s.quad[q.id]}</p>
+          <div class="ds-tm__teeth">
+            {q.teeth.map((n) => (
+              <button class="ds-tm__tooth" type="button" aria-pressed="false" data-tooth={n} aria-label={`${n}`}>{n}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <div class="ds-tm__form">
+      <p class="ds-tm__sel" data-tm-sel aria-live="polite">{s.start}</p>
+      <fieldset class="ds-tm__syms" data-tm-syms>
+        <legend class="ds-tm__legend">{s.feel}</legend>
+        {SYMPTOMS.map((k) => (
+          <label class="ds-tm__sym">
+            <input type="checkbox" name="sym" value={k} disabled />
+            <span>{s.syms[k]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label class="ds-tm__lbl" for="ds-tm-text">{s.describe}</label>
+      <textarea class="ds-tm__text" id="ds-tm-text" rows="4" maxlength="300" disabled data-tm-text></textarea>
+      <p class="ds-tm__count" data-tm-count></p>
+      <div class="ds-tm__row">
+        <button class="ds-btn" type="button" data-tm-save disabled>{s.save}</button>
+        <button class="ds-btn ds-btn--ghost" type="button" data-tm-clear disabled>{s.clear}</button>
+      </div>
+      <p class="ds-tm__msg" data-tm-msg aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="ds-tm__attach">
+    <h3 class="ds-tm__h">{s.attachTitle}</h3>
+    <p class="ds-tm__note">{s.attachLead}</p>
+    <label class="ds-tm__lbl" for="ds-tm-visit">{s.visit}</label>
+    <select class="ds-tm__select" id="ds-tm-visit" data-tm-visit></select>
+    <button class="ds-btn ds-btn--ghost" type="button" data-tm-attach>{s.attach}</button>
+    <p class="ds-tm__msg" data-tm-attach-msg aria-live="polite"></p>
+  </div>
+
+  <p class="ds-tm__safety">{s.safety} <span class="ds-tm__phone">{s.phone}: <a href={`tel:${c.info.phone.replace(/[^\d+]/g, '')}`} dir="ltr">{c.info.phone}</a></span></p>
+</section>
+
+<script>
+  import { fill, loadBookings, startOf, updateBooking, type Booking } from '../../site/store';
+  import { appendToBooking, noteLine, parseNotes, setNote, type Notes, type Symptom } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-tooth-map]');
+  if (root) {
+    const d = JSON.parse(root.dataset.toothMap!) as {
+      key: string; lang: string; names: Record<string, string>; syms: Record<string, string>; start: string; selected: string;
+      saved: string; cleared: string; empty: string; saveFail: string; none: string; noNote: string; attached: string;
+      line: { tooth: string; note: string }; noted: string; count: string; treatments: Record<string, string>; doctors: Record<string, string>; with: string;
+    };
+    const q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const teeth = [...root.querySelectorAll<HTMLButtonElement>('[data-tooth]')];
+    const sel = q('[data-tm-sel]');
+    const syms = [...root.querySelectorAll<HTMLInputElement>('input[name="sym"]')];
+    const text = q<HTMLTextAreaElement>('[data-tm-text]');
+    const count = q('[data-tm-count]');
+    const save = q<HTMLButtonElement>('[data-tm-save]');
+    const clear = q<HTMLButtonElement>('[data-tm-clear]');
+    const msg = q('[data-tm-msg]');
+    const visit = q<HTMLSelectElement>('[data-tm-visit]');
+    const attach = q<HTMLButtonElement>('[data-tm-attach]');
+    const attachMsg = q('[data-tm-attach-msg]');
+    const fmt = new Intl.DateTimeFormat(d.lang, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+    let notes: Notes = {};
+    let tooth: number | null = null;
+
+    const load = (): Notes => {
+      try {
+        return parseNotes(JSON.parse(window.localStorage.getItem(d.key) ?? 'null'));
+      } catch {
+        return {};
+      }
+    };
+    const persist = (next: Notes): boolean => {
+      try {
+        window.localStorage.setItem(d.key, JSON.stringify(next));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const nameOf = (n: number) => d.names[String(n % 10)] ?? '';
+
+    const paintChart = () => {
+      teeth.forEach((b) => {
+        const n = Number(b.dataset.tooth);
+        b.classList.toggle('is-noted', !!notes[String(n)]);
+        b.setAttribute('aria-pressed', String(n === tooth));
+        b.setAttribute('aria-label', `${n}, ${nameOf(n)}${notes[String(n)] ? ' (' + d.noted + ')' : ''}`);
+      });
+    };
+
+    const fillForm = () => {
+      const enabled = tooth !== null;
+      syms.forEach((i) => (i.disabled = !enabled));
+      text.disabled = !enabled;
+      save.disabled = !enabled;
+      clear.disabled = !enabled || !notes[String(tooth)];
+      if (tooth === null) {
+        sel.textContent = d.start;
+        syms.forEach((i) => (i.checked = false));
+        text.value = '';
+        count.textContent = '';
+        return;
+      }
+      sel.textContent = fill(d.selected, { n: tooth, name: nameOf(tooth) });
+      const note = notes[String(tooth)];
+      syms.forEach((i) => (i.checked = !!note?.symptoms.includes(i.value as Symptom)));
+      text.value = note?.text ?? '';
+      count.textContent = fill(d.count, { n: text.value.length });
+    };
+
+    teeth.forEach((b) =>
+      b.addEventListener('click', () => {
+        tooth = Number(b.dataset.tooth);
+        msg.textContent = '';
+        paintChart();
+        fillForm();
+        text.focus({ preventScroll: true });
+      })
+    );
+    text.addEventListener('input', () => (count.textContent = fill(d.count, { n: text.value.length })));
+
+    save.addEventListener('click', () => {
+      if (tooth === null) return;
+      const picked = syms.filter((i) => i.checked).map((i) => i.value);
+      if (picked.length === 0 && !text.value.trim()) {
+        msg.textContent = d.empty;
+        return;
+      }
+      notes = setNote(notes, tooth, picked, text.value, new Date().toISOString());
+      msg.textContent = persist(notes) ? fill(d.saved, { n: tooth }) : d.saveFail;
+      paintChart();
+      fillForm();
+    });
+
+    clear.addEventListener('click', () => {
+      if (tooth === null) return;
+      notes = setNote(notes, tooth, [], '', '');
+      msg.textContent = persist(notes) ? fill(d.cleared, { n: tooth }) : d.saveFail;
+      paintChart();
+      fillForm();
+    });
+
+    const upcoming = (): Booking[] => {
+      const now = Date.now();
+      return loadBookings()
+        .filter((b) => b.status === 'booked' && startOf(b).getTime() > now)
+        .sort((a, b) => startOf(a).getTime() - startOf(b).getTime());
+    };
+
+    const fillVisits = () => {
+      const list = upcoming();
+      const keep = visit.value;
+      visit.replaceChildren(
+        ...list.map((b) => {
+          const o = document.createElement('option');
+          o.value = b.ref;
+          const t = d.treatments[b.t] ?? b.t;
+          const doc = d.doctors[b.doc];
+          o.textContent = `${t}${doc ? ` ${d.with} ${doc}` : ''}, ${fmt.format(startOf(b))}`;
+          return o;
+        })
+      );
+      visit.disabled = list.length === 0;
+      attach.disabled = list.length === 0;
+      if (list.some((b) => b.ref === keep)) visit.value = keep;
+      attachMsg.textContent = list.length === 0 ? d.none : '';
+    };
+    // Bookings can change while this page stays loaded, so refresh the list whenever the page is opened.
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/my')) fillVisits();
+    });
+
+    attach.addEventListener('click', () => {
+      attachMsg.textContent = '';
+      const ref = visit.value;
+      const b = loadBookings().find((x) => x.ref === ref);
+      const nowNotes = Object.entries(notes);
+      if (!b || nowNotes.length === 0) {
+        attachMsg.textContent = d.noNote;
+        return;
+      }
+      const labels = {
+        tooth: d.line.tooth,
+        note: d.line.note,
+        symptoms: d.syms as Record<Symptom, string>,
+      };
+      const lines = nowNotes.map(([k, v]) => noteLine(Number(k), v, labels));
+      const merged = lines.reduce((acc, line) => appendToBooking(acc, line), b.notes ?? '');
+      attachMsg.textContent = updateBooking(ref, { notes: merged }) ? d.attached : d.saveFail;
+    });
+
+    notes = load();
+    paintChart();
+    fillForm();
+    fillVisits();
+  }
+</script>
+
+<style is:global>
+  .ds-tm { display: grid; gap: 28px; padding-block: 56px 0; }
+  .ds-tm__head { display: grid; gap: 10px; }
+  .ds-tm__head .ds-lead { margin: 0; }
+  .ds-tm__body { display: grid; gap: 24px; }
+  .ds-tm__chart { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; padding: 22px; border-radius: 22px; background: var(--ds-white); border: 1px solid var(--ds-line); }
+  /* A tooth chart keeps the dentist's left and right, so it is not mirrored in Arabic. */
+  .ds-tm__chart { direction: ltr; }
+  [dir='rtl'] .ds-tm__qn { direction: rtl; }
+  .ds-tm__qn { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-teal); }
+  .ds-tm__teeth { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .ds-tm__tooth {
+    min-height: 44px; min-width: 44px; border-radius: 12px; cursor: pointer; position: relative;
+    border: 1.5px solid var(--ds-line-2); background: var(--ds-paper); color: var(--ds-ink);
+    font: 600 15px/1 var(--ds-body);
+  }
+  .ds-tm__tooth:hover { border-color: var(--ds-teal); }
+  .ds-tm__tooth[aria-pressed='true'] { background: var(--ds-fill); border-color: var(--ds-fill); color: #fff; }
+  .ds-tm__tooth.is-noted::after {
+    content: ''; position: absolute; top: 4px; inset-inline-end: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-coral-d);
+  }
+  .ds-tm__tooth[aria-pressed='true'].is-noted::after { background: #fff; }
+  .ds-tm__form { display: grid; gap: 14px; padding: clamp(22px, 3vw, 30px); border-radius: 22px; background: var(--ds-white); border: 1px solid var(--ds-line); min-width: 0; align-content: start; }
+  .ds-tm__sel { margin: 0; font: 500 21px/1.3 var(--ds-display); }
+  .ds-tm__syms { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .ds-tm__legend { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+  .ds-tm__sym { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+  .ds-tm__sym input { width: 20px; height: 20px; margin: 0; accent-color: var(--ds-teal); }
+  .ds-tm__sym:has(input:disabled) { color: var(--ds-ink-2); cursor: default; }
+  .ds-tm__lbl { font-size: 14px; font-weight: 600; }
+  .ds-tm__text { width: 100%; min-height: 96px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--ds-line-2); background: var(--ds-paper); color: var(--ds-ink); font: inherit; resize: vertical; }
+  .ds-tm__text:disabled { opacity: 0.6; }
+  .ds-tm__count { margin: 0; font-size: 13px; color: var(--ds-ink-2); }
+  .ds-tm__count:empty { display: none; }
+  .ds-tm__row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ds-tm__msg { margin: 0; font-size: 15px; color: var(--ds-ink-2); min-height: 0; }
+  .ds-tm__msg:empty { display: none; }
+  .ds-tm__attach { display: grid; gap: 12px; padding: clamp(22px, 3vw, 30px); border-radius: 22px; background: var(--ds-white); border: 1px solid var(--ds-line); justify-items: start; }
+  .ds-tm__h { margin: 0; font: 500 20px/1.3 var(--ds-display); }
+  .ds-tm__note { margin: 0; color: var(--ds-ink-2); }
+  .ds-tm__select { width: 100%; max-width: 520px; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--ds-line-2); background: var(--ds-paper); color: var(--ds-ink); font: inherit; }
+  .ds-tm__safety { margin: 0; font-size: 14px; color: var(--ds-ink-2); }
+  .ds-tm__phone a { color: inherit; font-weight: 700; }
+  .ds-tm [hidden] { display: none !important; }
+  @media (min-width: 900px) {
+    .ds-tm__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  }
+</style>

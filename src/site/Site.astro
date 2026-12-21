@@ -15,6 +15,7 @@ import { strings as journal } from '../features/smile-journal/strings';
 import SiteSearch from '../features/site-search/SiteSearch.astro';
 import Aftercare from '../features/aftercare/Aftercare.astro';
 import { strings as aftercare } from '../features/aftercare/strings';
+import { strings as tooth } from '../features/tooth-map/strings';
 import { strings as search } from '../features/site-search/strings';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
@@ -658,6 +659,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
             <li><a class="ds-footer__a" href="#/doctors">{compare[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/my">{journal[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/aftercare">{aftercare[lang].footer}</a></li>
+            <li><a class="ds-footer__a" href="#/my">{tooth[lang].footer}</a></li>
             <li><button class="ds-linkbtn ds-linkbtn--light" type="button" data-search-open>{search[lang].footer}</button></li>
           </ul>
         </div>

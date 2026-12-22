@@ -1,0 +1,163 @@
+---
+// Instalment planner on the costs page. It plans the estimate the visitor has picked (read from the costs view).
+import { strings } from './strings';
+import { MONTH_CHOICES } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({ locale: lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', ...s });
+---
+<section class="ds-cost__sec ds-plan" id="ds-plan" aria-labelledby="ds-plan-h" data-plan={data}>
+  <h2 class="ds-h2" id="ds-plan-h" tabindex="-1">{s.title}</h2>
+  <p class="ds-step__hint">{s.lead}</p>
+
+  <div class="ds-plan__form">
+    <div class="ds-field">
+      <label for="ds-plan-dep">{s.depLbl}</label>
+      <input class="ds-input ds-plan__dep" id="ds-plan-dep" type="text" inputmode="numeric" autocomplete="off" value="20" dir="ltr" aria-describedby="ds-plan-dep-help ds-plan-dep-err" data-plan-dep disabled />
+      <p class="ds-help" id="ds-plan-dep-help">{s.depHelp}</p>
+      <p class="ds-err" id="ds-plan-dep-err" data-plan-err role="alert" hidden></p>
+    </div>
+    <div class="ds-field">
+      <label for="ds-plan-mon">{s.monLbl}</label>
+      <select class="ds-plan__select" id="ds-plan-mon" data-plan-mon disabled>
+        {MONTH_CHOICES.map((n) => <option value={n} selected={n === 6}>{s.months[n]}</option>)}
+      </select>
+    </div>
+  </div>
+
+  <p class="ds-plan__sum" data-plan-sum aria-live="polite"></p>
+
+  <div class="ds-cost__scroll">
+    <table class="ds-cost__table">
+      <thead>
+        <tr><th scope="col">{s.colWhen}</th><th scope="col" class="num">{s.colAmt}</th></tr>
+      </thead>
+      <tbody data-plan-rows></tbody>
+    </table>
+  </div>
+  <p class="ds-policy">{s.note}</p>
+</section>
+
+<script>
+  import { makePlan, parseDeposit, type Plan } from './logic';
+
+  const section = document.querySelector<HTMLElement>('[data-plan]');
+  const view = section?.closest<HTMLElement>('[data-view="costs"]');
+  if (section && view) initPlan(section, view);
+
+  function initPlan(section: HTMLElement, view: HTMLElement) {
+    const d = JSON.parse(section.dataset.plan!) as Record<string, any>;
+    const q = <T extends HTMLElement = HTMLElement>(sel: string) => section.querySelector<T>(sel)!;
+    const dep = q<HTMLInputElement>('[data-plan-dep]');
+    const mon = q<HTMLSelectElement>('[data-plan-mon]');
+    const err = q('[data-plan-err]');
+    const sum = q('[data-plan-sum]');
+    const rows = q('[data-plan-rows]');
+    const money = (fils: number) => (fils / 1000).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    // The isolate keeps a range reading low to high, left to right, inside Arabic text too.
+    const range = (a: number, b: number) => `\u2066${a === b ? money(a) : `${money(a)} – ${money(b)}`}\u2069`;
+    const dateFmt = new Intl.DateTimeFormat(d.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+    const cell = (text: string, cls?: string) => {
+      const td = document.createElement('td');
+      if (cls) td.className = cls;
+      td.textContent = text;
+      return td;
+    };
+
+    // Reads the estimate the costs view publishes. Empty means nothing is picked yet.
+    const estimate = (): { low: number; high: number } | null => {
+      try {
+        const v = JSON.parse(view.dataset.estimate || 'null') as { low?: unknown; high?: unknown } | null;
+        return v && typeof v.low === 'number' && typeof v.high === 'number' ? { low: v.low, high: v.high } : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const clear = () => {
+      sum.textContent = '';
+      rows.replaceChildren();
+    };
+
+    // Recomputes everything from the current estimate and the inputs. "Today" is read on each call.
+    const render = () => {
+      const est = estimate();
+      dep.disabled = mon.disabled = !est;
+      if (!est) {
+        err.hidden = true;
+        dep.setAttribute('aria-invalid', 'false');
+        clear();
+        sum.textContent = d.pickFirst;
+        return;
+      }
+      const pct = parseDeposit(dep.value);
+      if (pct === null) {
+        err.textContent = d.depErr;
+        err.hidden = false;
+        dep.setAttribute('aria-invalid', 'true');
+        clear();
+        return;
+      }
+      err.hidden = true;
+      dep.setAttribute('aria-invalid', 'false');
+      const today = new Date();
+      const months = Number(mon.value);
+      const low: Plan = makePlan(est.low, pct, months, today);
+      const high: Plan = makePlan(est.high, pct, months, today);
+      const depositRange = range(low.deposit, high.deposit);
+      const noMore = high.rows.length === 0;
+      const noDeposit = high.deposit === 0;
+      sum.textContent = noMore
+        ? d.paidFull
+        : noDeposit
+          ? d.sumNoDep.replace('{n}', d.pays[months])
+          : d.sum.replace('{dep}', `${d.unit} ${depositRange}`).replace('{n}', d.pays[months]);
+
+      const trs: HTMLTableRowElement[] = [];
+      if (!noDeposit) {
+        const first = document.createElement('tr');
+        first.append(cell(`${d.deposit} · ${d.today}`), cell(depositRange, 'num'));
+        trs.push(first);
+      }
+      // The low estimate can be zero (cover pays all) while the high one is not, so a missing low row counts as 0.
+      high.rows.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        tr.append(cell(`${r.n} · ${dateFmt.format(r.due)}`), cell(range(low.rows[i]?.amount ?? 0, r.amount), 'num'));
+        trs.push(tr);
+      });
+      rows.replaceChildren(...trs);
+    };
+
+    dep.addEventListener('input', render);
+    mon.addEventListener('change', render);
+    view.addEventListener('estimate-change', render);
+    // Opening the costs page again is a new day for the due dates.
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/costs')) render();
+    });
+    // The footer link opens the costs page and scrolls to the planner, not just to the top.
+    document.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('[data-plan-link]')) return;
+      window.setTimeout(() => section.scrollIntoView({ block: 'start' }), 80);
+    });
+    render();
+  }
+</script>
+
+<style is:global>
+  .ds-plan { scroll-margin-top: 96px; }
+  .ds-plan__form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .ds-plan__dep { max-width: 220px; }
+  .ds-plan__select {
+    width: 100%; max-width: 220px; min-height: 48px; padding: 0 12px; border-radius: 14px;
+    border: 1.5px solid var(--ds-line-2); background: var(--ds-paper); color: var(--ds-ink); font: inherit;
+  }
+  .ds-plan__select:disabled, .ds-plan__dep:disabled { opacity: 0.6; }
+  .ds-plan__sum { margin: 0; font-weight: 600; color: var(--ds-ink); }
+  .ds-plan__sum:empty { display: none; }
+  .ds-plan [hidden] { display: none !important; }
+  @media (min-width: 700px) {
+    .ds-plan__form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

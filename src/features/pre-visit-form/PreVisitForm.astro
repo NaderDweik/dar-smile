@@ -1,0 +1,386 @@
+---
+// Pre-visit health form: a view with the questions on the left and the reception summary on the right.
+import { strings } from './strings';
+import { ALLERGIES, CONDITIONS, KEY } from './logic';
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({ key: KEY, locale: lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', ...s });
+---
+<div class="ds-view ds-pv-view" data-view="form" data-pv={data} hidden>
+  <header class="ds-wrap ds-pagehead">
+    <p class="ds-kicker">{s.kicker}</p>
+    <h1 class="ds-h1" tabindex="-1">{s.title}</h1>
+    <p class="ds-lead">{s.lead}</p>
+  </header>
+
+  <div class="ds-wrap ds-pv">
+    <p class="ds-pv__notice">{s.notice}</p>
+    <p class="ds-pv__notice ds-pv__privacy">{s.privacy}</p>
+
+    <div class="ds-pv__body">
+      <form class="ds-pv__form" data-pv-form novalidate>
+        <fieldset class="ds-pv__sec">
+          <legend class="ds-pv__h">{s.aboutTitle}</legend>
+          <div class="ds-field">
+            <label for="ds-pv-name">{s.nameLbl}</label>
+            <input class="ds-input" id="ds-pv-name" type="text" autocomplete="name" dir="auto" maxlength="60" placeholder={s.namePh} aria-describedby="ds-pv-name-err" data-pv-name />
+            <p class="ds-err" id="ds-pv-name-err" data-pv-err="name" role="alert" hidden></p>
+          </div>
+          <div class="ds-field">
+            <label for="ds-pv-dob">{s.dobLbl}</label>
+            <input class="ds-input ds-pv__date" id="ds-pv-dob" type="date" dir="ltr" aria-describedby="ds-pv-dob-err" data-pv-dob />
+            <p class="ds-err" id="ds-pv-dob-err" data-pv-err="dob" role="alert" hidden></p>
+          </div>
+        </fieldset>
+
+        <fieldset class="ds-pv__sec">
+          <legend class="ds-pv__h">{s.medTitle}</legend>
+          <p class="ds-pv__lead">{s.medLead}</p>
+          {CONDITIONS.map((c) => (
+            <fieldset class="ds-pv__q">
+              <legend>{s.cond[c]}</legend>
+              <div class="ds-seg" role="radiogroup" aria-label={s.cond[c]}>
+                {(['yes', 'no', 'unsure'] as const).map((v) => (
+                  <label class="ds-opt ds-opt--seg">
+                    <input class="ds-vh" type="radio" name={`cond-${c}`} value={v} data-pv-cond={c} />
+                    <span class="ds-opt__name">{s[v]}</span>
+                    <span class="ds-opt__check" aria-hidden="true"></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </fieldset>
+
+        <fieldset class="ds-pv__sec">
+          <legend class="ds-pv__h">{s.allergyTitle}</legend>
+          <p class="ds-pv__lead">{s.allergyLead}</p>
+          <div class="ds-pv__checks">
+            {ALLERGIES.map((a) => (
+              <label class="ds-opt">
+                <input class="ds-vh" type="checkbox" name="allergy" value={a} data-pv-allergy />
+                <span class="ds-opt__name">{s.allergy[a]}</span>
+                <span class="ds-opt__check" aria-hidden="true"></span>
+              </label>
+            ))}
+          </div>
+          <div class="ds-field">
+            <label for="ds-pv-other">{s.allergyOtherLbl}</label>
+            <input class="ds-input" id="ds-pv-other" type="text" dir="auto" maxlength="300" placeholder={s.allergyOtherPh} data-pv-other />
+          </div>
+        </fieldset>
+
+        <fieldset class="ds-pv__sec">
+          <legend class="ds-pv__h">{s.medTitle2}</legend>
+          <div class="ds-field">
+            <label for="ds-pv-meds">{s.medicinesLbl}</label>
+            <textarea class="ds-input ds-input--area" id="ds-pv-meds" dir="auto" rows="3" maxlength="300" data-pv-meds></textarea>
+          </div>
+          <div class="ds-field">
+            <label for="ds-pv-notes">{s.notesLbl}</label>
+            <textarea class="ds-input ds-input--area" id="ds-pv-notes" dir="auto" rows="3" maxlength="300" data-pv-notes></textarea>
+          </div>
+        </fieldset>
+
+        <div class="ds-pv__actions">
+          <button class="ds-btn" type="button" data-pv-ready>{s.markReady}</button>
+          <button class="ds-btn ds-btn--ghost" type="button" data-pv-clear>{s.clear}</button>
+        </div>
+        <p class="ds-pv__msg" data-pv-msg role="status" aria-live="polite"></p>
+        <p class="ds-pv__status" data-pv-status aria-live="polite"></p>
+      </form>
+
+      <aside class="ds-pv__sum" aria-labelledby="ds-pv-sum-h">
+        <div class="ds-pv__alerts" data-pv-alerts hidden>
+          <p class="ds-pv__alerth">{s.alertTitle}</p>
+          <p class="ds-pv__alertlead">{s.alertLead}</p>
+          <ul class="ds-pv__alertlist" data-pv-alertlist></ul>
+        </div>
+        <h2 class="ds-h2" id="ds-pv-sum-h" tabindex="-1">{s.sumTitle}</h2>
+        <p class="ds-pv__ready" data-pv-readytext aria-live="polite"></p>
+        <dl class="ds-review ds-pv__rows" data-pv-rows></dl>
+        <button class="ds-btn ds-btn--ghost ds-pv__print" type="button" data-pv-print>{s.print}</button>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { dayKey } from '../../site/store';
+  import { CONDITIONS, ageOn, alertsOf, emptyDraft, isReady, parseStored, toggleAllergy, validate, type Allergy, type Answer, type Condition, type Draft } from './logic';
+
+  const view = document.querySelector<HTMLElement>('[data-pv]');
+  if (view) init(view);
+
+  function init(view: HTMLElement) {
+    const d = JSON.parse(view.dataset.pv!) as Record<string, any>;
+    const q = <T extends HTMLElement = HTMLElement>(sel: string) => view.querySelector<T>(sel)!;
+    const form = q<HTMLFormElement>('[data-pv-form]');
+    const nameIn = q<HTMLInputElement>('[data-pv-name]');
+    const dobIn = q<HTMLInputElement>('[data-pv-dob]');
+    const otherIn = q<HTMLInputElement>('[data-pv-other]');
+    const medsIn = q<HTMLTextAreaElement>('[data-pv-meds]');
+    const notesIn = q<HTMLTextAreaElement>('[data-pv-notes]');
+    const msg = q('[data-pv-msg]');
+    const status = q('[data-pv-status]');
+    const alertsBox = q('[data-pv-alerts]');
+    const alertList = q('[data-pv-alertlist]');
+    const readyText = q('[data-pv-readytext]');
+    const rowsEl = q('[data-pv-rows]');
+    const fmtDay = new Intl.DateTimeFormat(d.locale, { day: 'numeric', month: 'short', year: 'numeric' });
+    const fmtTime = new Intl.DateTimeFormat(d.locale, { hour: '2-digit', minute: '2-digit' });
+    const fromKey = (k: string) => {
+      const [y, m, day] = k.split('-').map(Number);
+      return new Date(y, m - 1, day);
+    };
+    // "Today" is read whenever it is used.
+    const today = () => dayKey(new Date());
+
+    let draft: Draft = emptyDraft();
+    let readyOn = '';
+    let savedAt = '';
+
+    const read = () => {
+      try {
+        return parseStored(JSON.parse(window.localStorage.getItem(d.key) ?? 'null'));
+      } catch {
+        return parseStored(null);
+      }
+    };
+    // Any change clears "ready": the reception copy must match what was marked.
+    const persist = (changed: boolean) => {
+      if (changed && readyOn) readyOn = '';
+      savedAt = fmtTime.format(new Date());
+      try {
+        window.localStorage.setItem(d.key, JSON.stringify({ draft, readyOn, savedAt }));
+        status.textContent = d.saved.replace('{time}', savedAt);
+        return true;
+      } catch {
+        status.textContent = d.storeFail;
+        return false;
+      }
+    };
+
+    const setErr = (field: 'name' | 'dob', text: string) => {
+      const el = q(`[data-pv-err="${field}"]`);
+      el.textContent = text;
+      el.hidden = !text;
+      (field === 'name' ? nameIn : dobIn).setAttribute('aria-invalid', text ? 'true' : 'false');
+    };
+    const errorText = (field: 'name' | 'dob', code: string) => {
+      if (field === 'name') return code === 'short' ? d.errName : d.errNameMissing;
+      return ({ bad: d.errDob, future: d.errDobFuture, old: d.errDobOld, missing: d.errDobMissing } as Record<string, string>)[code];
+    };
+    // Shows errors only for fields the visitor has touched or submitted, so an empty form is not shouted at.
+    const showErrors = (touched: Set<'name' | 'dob'>) => {
+      const e = validate(draft, today());
+      for (const f of ['name', 'dob'] as const) setErr(f, touched.has(f) && e[f] ? errorText(f, e[f]!) : '');
+    };
+    const touched = new Set<'name' | 'dob'>();
+
+    const shortAnswer = (v: Answer) => (v === 'yes' ? d.yesWord : v === 'no' ? d.noWord : v === 'unsure' ? d.unsureWord : '');
+
+    const renderAlerts = () => {
+      const items = alertsOf(draft);
+      alertsBox.hidden = items.length === 0;
+      alertList.replaceChildren(
+        ...items.map((key) => {
+          const li = document.createElement('li');
+          const [kind, id] = key.split(':');
+          li.textContent =
+            kind === 'allergy' && id === 'other'
+              ? d.alertOther
+              : kind === 'allergy'
+                ? d.alertAllergy.replace('{name}', d.allergy[id])
+                : d.alertCond.replace('{name}', d.cond[id]);
+          return li;
+        })
+      );
+    };
+
+    const renderSummary = () => {
+      const e = validate(draft, today());
+      const ready = isReady(draft, today());
+      const missing = (['name', 'dob'] as const).filter((f) => e[f]).map((f) => d.item[f]);
+      if (readyOn) readyText.textContent = d.sumReady.replace('{day}', fmtDay.format(fromKey(readyOn)));
+      else if (missing.length) readyText.textContent = d.sumMissing.replace('{items}', missing.join(', '));
+      else readyText.textContent = ready ? d.sumComplete : d.sumNotReady;
+      const rows: [string, string][] = [];
+      rows.push([d.rowName, draft.name || '–']);
+      if (draft.dob && !e.dob) rows.push([d.rowAge, String(ageOn(draft.dob, today()))]);
+      rows.push([d.rowAllergy, draft.allergies.length || draft.allergyOther ? [...draft.allergies.map((a) => d.allergy[a]), draft.allergyOther].filter(Boolean).join('; ') : '–']);
+      const conds = CONDITIONS.filter((c) => draft.conditions[c]).map((c) => `${d.cond[c]}: ${shortAnswer(draft.conditions[c])}`);
+      rows.push([d.rowConds, conds.length ? conds.join('; ') : d.sumNone]);
+      if (draft.medicines) rows.push([d.rowMeds, draft.medicines]);
+      if (draft.notes) rows.push([d.rowNotes, draft.notes]);
+      rowsEl.replaceChildren(
+        ...rows.flatMap(([k, v]) => {
+          const dt = document.createElement('dt');
+          dt.textContent = k;
+          const dd = document.createElement('dd');
+          dd.textContent = v;
+          dd.dir = 'auto';
+          return [dt, dd];
+        })
+      );
+    };
+
+    const refreshAll = () => {
+      renderAlerts();
+      renderSummary();
+    };
+
+    // Puts stored answers back on the form.
+    const fillForm = () => {
+      nameIn.value = draft.name;
+      dobIn.value = draft.dob;
+      dobIn.max = today();
+      otherIn.value = draft.allergyOther;
+      medsIn.value = draft.medicines;
+      notesIn.value = draft.notes;
+      CONDITIONS.forEach((c) =>
+        view.querySelectorAll<HTMLInputElement>(`input[data-pv-cond="${c}"]`).forEach((r) => (r.checked = r.value === draft.conditions[c]))
+      );
+      view.querySelectorAll<HTMLInputElement>('input[data-pv-allergy]').forEach((c) => (c.checked = draft.allergies.includes(c.value as Allergy)));
+    };
+
+    const onChange = (fn: () => void) => {
+      const wasReady = !!readyOn;
+      fn();
+      persist(true);
+      msg.textContent = wasReady ? d.unready : '';
+      refreshAll();
+    };
+    form.addEventListener('submit', (e) => e.preventDefault());
+
+    nameIn.addEventListener('input', () => {
+      onChange(() => (draft.name = nameIn.value.replace(/\s+/g, ' ').trim()));
+      showErrors(touched);
+    });
+    dobIn.addEventListener('change', () => {
+      touched.add('dob');
+      onChange(() => (draft.dob = dobIn.value));
+      showErrors(touched);
+    });
+    nameIn.addEventListener('blur', () => {
+      touched.add('name');
+      showErrors(touched);
+    });
+    dobIn.addEventListener('blur', () => {
+      touched.add('dob');
+      showErrors(touched);
+    });
+    otherIn.addEventListener('input', () => onChange(() => (draft.allergyOther = otherIn.value.trim())));
+    medsIn.addEventListener('input', () => onChange(() => (draft.medicines = medsIn.value.trim())));
+    notesIn.addEventListener('input', () => onChange(() => (draft.notes = notesIn.value.trim())));
+    view.querySelectorAll<HTMLInputElement>('input[data-pv-cond]').forEach((r) =>
+      r.addEventListener('change', () => onChange(() => (draft.conditions[r.dataset.pvCond as Condition] = r.value as Answer)))
+    );
+    view.querySelectorAll<HTMLInputElement>('input[data-pv-allergy]').forEach((c) =>
+      c.addEventListener('change', () => onChange(() => (draft.allergies = toggleAllergy(draft.allergies, c.value as Allergy))))
+    );
+
+    q('[data-pv-ready]').addEventListener('click', () => {
+      touched.add('name');
+      touched.add('dob');
+      showErrors(touched);
+      if (!isReady(draft, today())) {
+        msg.textContent = d.sumNotReady;
+        return;
+      }
+      readyOn = today();
+      persist(false);
+      msg.textContent = d.readyDone;
+      refreshAll();
+    });
+
+    q('[data-pv-clear]').addEventListener('click', () => {
+      draft = emptyDraft();
+      readyOn = '';
+      try {
+        window.localStorage.removeItem(d.key);
+      } catch {
+        /* storage blocked: the form is still cleared on screen */
+      }
+      touched.clear();
+      fillForm();
+      showErrors(touched);
+      msg.textContent = d.cleared;
+      status.textContent = d.notSaved;
+      refreshAll();
+    });
+
+    q('[data-pv-print]').addEventListener('click', () => window.print());
+
+    // The form is for a day, so a page left open is re-checked against today when it is opened again.
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#/form')) {
+        dobIn.max = today();
+        showErrors(touched);
+        refreshAll();
+      }
+    });
+
+    const saved = read();
+    draft = saved.draft;
+    readyOn = saved.readyOn;
+    savedAt = saved.savedAt;
+    status.textContent = savedAt ? d.saved.replace('{time}', savedAt) : d.notSaved;
+    fillForm();
+    refreshAll();
+  }
+</script>
+
+<style is:global>
+  .ds-pv { display: grid; gap: 24px; padding-block: 40px 0; }
+  .ds-pv__notice {
+    margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--ds-mint-1); border: 1px solid var(--ds-mint-2);
+    font-size: 15px; color: var(--ds-ink);
+  }
+  .ds-pv__body { display: grid; gap: 24px; }
+  .ds-pv__form, .ds-pv__sum {
+    display: grid; gap: 16px; padding: clamp(22px, 3vw, 30px); border-radius: 22px;
+    background: var(--ds-white); border: 1px solid var(--ds-line); min-width: 0; align-content: start;
+  }
+  .ds-pv__sec { display: grid; gap: 14px; margin: 0; padding: 0 0 18px; border: 0; border-bottom: 1px solid var(--ds-line); min-width: 0; }
+  .ds-pv__sec:last-of-type { border-bottom: 0; }
+  .ds-pv__h { padding: 0; margin-bottom: 4px; font: 500 20px/1.3 var(--ds-display); }
+  .ds-pv__lead, .ds-pv__alertlead { margin: 0; font-size: 14px; color: var(--ds-ink-2); }
+  .ds-pv__q { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .ds-pv__q legend { font-size: 15px; font-weight: 600; padding: 0; margin-bottom: 4px; }
+  .ds-pv__q .ds-seg { flex-wrap: wrap; }
+  .ds-pv__checks { display: grid; gap: 8px; }
+  .ds-pv__date { width: 100%; max-width: 260px; min-height: 48px; }
+  .ds-pv__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ds-pv__msg, .ds-pv__status { margin: 0; font-size: 15px; color: var(--ds-ink-2); }
+  .ds-pv__msg:empty, .ds-pv__status:empty { display: none; }
+  .ds-pv__alerts {
+    display: grid; gap: 6px; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--ds-coral-d);
+    background: var(--ds-paper); color: var(--ds-ink);
+  }
+  .ds-pv__alerts[hidden] { display: none; }
+  .ds-pv__alerth { margin: 0; font-weight: 700; color: var(--ds-coral-ink); }
+  .ds-pv__alertlist { margin: 0; padding-inline-start: 20px; display: grid; gap: 2px; font-weight: 600; }
+  .ds-pv__ready { margin: 0; font-size: 15px; color: var(--ds-ink-2); }
+  .ds-pv__rows { margin: 0; }
+  .ds-pv__rows dt { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--ds-ink-2); }
+  .ds-pv__rows dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+  .ds-pv__print { justify-self: start; }
+  .ds-pv [hidden] { display: none !important; }
+  @media (min-width: 900px) {
+    .ds-pv__body { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+    .ds-pv__sum { position: sticky; top: 96px; }
+  }
+  /* Print only the reception summary, in black on white. */
+  @media print {
+    .ds-header, .ds-footer, .nb-credits, .nb-demo, dialog { display: none !important; }
+    html:has(.ds-pv-view:not([hidden])), html:has(.ds-pv-view:not([hidden])) body, html:has(.ds-pv-view:not([hidden])) .ds-site { background: #fff !important; color: #111 !important; }
+    .ds-pv-view:not([hidden]) > .ds-pagehead, .ds-pv-view:not([hidden]) .ds-pv__notice, .ds-pv-view:not([hidden]) .ds-pv__form, .ds-pv-view:not([hidden]) .ds-pv__print { display: none !important; }
+    .ds-pv-view:not([hidden]) .ds-pv { padding: 0; }
+    .ds-pv-view:not([hidden]) .ds-pv__body { display: block; }
+    .ds-pv-view:not([hidden]) .ds-pv__sum { border: 0; padding: 0; box-shadow: none; position: static; background: #fff; color: #111; }
+    .ds-pv-view:not([hidden]) .ds-pv__sum * { color: #111 !important; background: transparent !important; }
+    .ds-pv-view:not([hidden]) .ds-pv__alerts { border-color: #111; }
+  }
+</style>

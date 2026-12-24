@@ -37,6 +37,7 @@ export const meta: DemoMeta = {
       'Family profiles: save people once and pick who the visit is for',
       'Instalment planner: deposit and monthly payments for your estimate',
       "Kids' tooth passport: visit stickers, tooth-fairy log and a printable card",
+      'Pre-visit health form: saved draft, allergy alerts and a summary for reception',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -57,12 +58,13 @@ export const meta: DemoMeta = {
       'ملفات العائلة: احفظ الأسماء مرة واحدة، واختر لمن الزيارة عند الحجز',
       'مخطط الأقساط: عربون ودفعات شهرية لتقديرك',
       'جواز أسنان الطفل: ملصقات للزيارات، وسجل جنّية الأسنان، وبطاقة قابلة للطباعة',
+      'استمارة الحالة الصحية قبل الزيارة: مسودة محفوظة، وتنبيهات الحساسية، وملخص للاستقبال',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

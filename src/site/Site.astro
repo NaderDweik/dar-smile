@@ -20,6 +20,8 @@ import FamilyPicker from '../features/family-profiles/FamilyPicker.astro';
 import { strings as family } from '../features/family-profiles/strings';
 import { strings as plan } from '../features/payment-plan/strings';
 import { strings as kids } from '../features/kids-passport/strings';
+import PreVisitForm from '../features/pre-visit-form/PreVisitForm.astro';
+import { strings as pv } from '../features/pre-visit-form/strings';
 import { strings as search } from '../features/site-search/strings';
 import { strings as compare } from '../features/compare-dentists/strings';
 import { strings as guide } from '../features/treatment-guide/strings';
@@ -595,6 +597,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
             <div class="ds-done__actions">
               <button class="ds-linkbtn" type="button" data-again>{c.book.again}</button>
               <a class="ds-linkbtn" href="#/">{c.book.home}</a>
+              <a class="ds-linkbtn" href="#/form">{pv[lang].doneLink}</a>
             </div>
             <p class="ds-demo-note">{c.book.demoNote}</p>
           </div>
@@ -632,6 +635,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     <Costs lang={lang} />
     <TreatmentGuide lang={lang} />
     <Aftercare lang={lang} />
+    <PreVisitForm lang={lang} />
 
     <!-- ============ Not found ============ -->
     <div class="ds-view" data-view="missing" hidden>
@@ -668,6 +672,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
             <li><a class="ds-footer__a" href="#/my" data-family-link>{family[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/costs" data-plan-link>{plan[lang].footer}</a></li>
             <li><a class="ds-footer__a" href="#/my" data-passport-link>{kids[lang].footer}</a></li>
+            <li><a class="ds-footer__a" href="#/form">{pv[lang].footer}</a></li>
             <li><button class="ds-linkbtn ds-linkbtn--light" type="button" data-search-open>{search[lang].footer}</button></li>
           </ul>
         </div>
@@ -1393,7 +1398,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     // =====================================================================
     // Hash router
     // =====================================================================
-    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare'];
+    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form'];
     const views = qa('[data-view]');
     const navLinks = qa<HTMLAnchorElement>('[data-nav]');
     let firstRoute = true;

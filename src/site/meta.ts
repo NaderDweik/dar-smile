@@ -40,6 +40,7 @@ export const meta: DemoMeta = {
       'Pre-visit health form: saved draft, allergy alerts and a summary for reception',
       'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
       'Installable app that opens without a connection',
+      'Privacy centre: see, export, restore or delete everything saved on the device',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -63,12 +64,13 @@ export const meta: DemoMeta = {
       'استمارة الحالة الصحية قبل الزيارة: مسودة محفوظة، وتنبيهات الحساسية، وملخص للاستقبال',
       'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
       'تطبيق قابل للتثبيت يفتح دون إنترنت',
+      'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app', 'Privacy centre'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

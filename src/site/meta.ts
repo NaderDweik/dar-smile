@@ -39,6 +39,7 @@ export const meta: DemoMeta = {
       "Kids' tooth passport: visit stickers, tooth-fairy log and a printable card",
       'Pre-visit health form: saved draft, allergy alerts and a summary for reception',
       'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
+      'Installable app that opens without a connection',
     ],
     ar: [
       'حجز إلكتروني من خمس خطوات مع المواعيد المتاحة',
@@ -61,12 +62,13 @@ export const meta: DemoMeta = {
       'جواز أسنان الطفل: ملصقات للزيارات، وسجل جنّية الأسنان، وبطاقة قابلة للطباعة',
       'استمارة الحالة الصحية قبل الزيارة: مسودة محفوظة، وتنبيهات الحساسية، وملخص للاستقبال',
       'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
+      'تطبيق قابل للتثبيت يفتح دون إنترنت',
     ],
   },
-  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort'],
+  views: ['', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline'],
   pages: {
-    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings'],
-    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة'],
+    en: ['Home', 'Treatments', 'Doctors', 'Book a visit', 'My appointments', 'Costs', 'Treatment guide', 'Aftercare', 'Pre-visit form', 'Comfort settings', 'Offline app'],
+    ar: ['الرئيسية', 'العلاجات', 'الأطباء', 'احجز موعداً', 'مواعيدي', 'التكاليف', 'دليل العلاج', 'العناية بعد الزيارة', 'استمارة قبل الزيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت'],
   },
   palette: [
     { name: { en: 'Deep teal', ar: 'أخضر مزرق عميق' }, hex: '#0f766e' },

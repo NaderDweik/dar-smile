@@ -1,4 +1,5 @@
 ---
+import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -643,6 +644,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     <!-- ============ Not found ============ -->
     <ComfortSettings lang={lang} />
     <OfflineApp lang={lang} />
+    <PrivacyCentre lang={lang} />
     <div class="ds-view" data-view="missing" hidden>
       <header class="ds-wrap ds-pagehead">
         <p class="ds-kicker">{c.notFound.kicker}</p>
@@ -1404,7 +1406,7 @@ const json = JSON.stringify(clientData).replace(/</g, '\\u003c');
     // =====================================================================
     // Hash router
     // =====================================================================
-    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline'];
+    const ROUTES = ['home', 'treatments', 'doctors', 'book', 'my', 'costs', 'guide', 'aftercare', 'form', 'comfort', 'offline', 'privacy'];
     const views = qa('[data-view]');
     const navLinks = qa<HTMLAnchorElement>('[data-nav]');
     let firstRoute = true;
